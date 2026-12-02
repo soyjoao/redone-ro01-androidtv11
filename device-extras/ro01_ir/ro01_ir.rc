@@ -1,0 +1,6 @@
+# REDONE RO01 native IR (customer_ir_fe01) & Air Mouse Back translator
+service ro01_ir_daemon /system/bin/ro01_ir_daemon
+    class main
+    user root
+    group input
+    seclabel u:r:phhsu_daemon:s0

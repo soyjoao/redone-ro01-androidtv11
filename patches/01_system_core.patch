@@ -1,0 +1,24 @@
+diff --git a/init/init.cpp b/init/init.cpp
+index ae8d23f..b20e203 100644
+--- a/init/init.cpp
++++ b/init/init.cpp
+@@ -739,6 +739,19 @@ int SecondStageMain(int argc, char** argv) {
+         UmountDebugRamdisk();
+     }
+ 
++    // REDONE RO01 v3: ensure /product logical partition (dm-2) is mounted before
++    // PropertyInit() so /product/build.prop, ModuleMetadata and WebView load on boot.
++    if (access("/product/build.prop", R_OK) != 0) {
++        const char* prod_dev = (access("/dev/block/mapper/product", F_OK) == 0)
++                                   ? "/dev/block/mapper/product"
++                                   : "/dev/block/dm-2";
++        if (mount(prod_dev, "/product", "ext4", MS_RDONLY, "barrier=1") == 0) {
++            LOG(INFO) << "Mounted /product from " << prod_dev << " in SecondStageMain";
++        } else {
++            PLOG(ERROR) << "Failed to mount /product from " << prod_dev << " in SecondStageMain";
++        }
++    }
++
+     PropertyInit();
+ 
+     // Umount the debug ramdisk after property service has read the .prop files when it means to.

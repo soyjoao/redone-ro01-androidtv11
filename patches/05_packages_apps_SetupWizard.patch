@@ -1,0 +1,28 @@
+diff --git a/privapp_whitelist_org.lineageos.setupwizard.xml b/privapp_whitelist_org.lineageos.setupwizard.xml
+index 3b1e5b6..97ae2a0 100644
+--- a/privapp_whitelist_org.lineageos.setupwizard.xml
++++ b/privapp_whitelist_org.lineageos.setupwizard.xml
+@@ -22,6 +22,7 @@
+         <permission name="android.permission.GET_ACCOUNTS_PRIVILEGED"/>
+         <permission name="android.permission.INTERACT_ACROSS_USERS"/>
+         <permission name="android.permission.MANAGE_USERS"/>
++        <permission name="android.permission.NETWORK_SETTINGS"/>
+         <permission name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
+         <permission name="android.permission.SET_TIME"/>
+         <permission name="android.permission.SET_TIME_ZONE"/>
+diff --git a/src/org/lineageos/setupwizard/util/SetupWizardUtils.java b/src/org/lineageos/setupwizard/util/SetupWizardUtils.java
+index d29c916..e2f2eb0 100644
+--- a/src/org/lineageos/setupwizard/util/SetupWizardUtils.java
++++ b/src/org/lineageos/setupwizard/util/SetupWizardUtils.java
+@@ -290,9 +290,8 @@ public class SetupWizardUtils {
+     }
+ 
+     public static void disableComponentsForMissingFeatures(Context context) {
+-        if (!hasLeanback(context)) {
+-            disableComponent(context, BluetoothSetupActivity.class);
+-        }
++        // REDONE RO01: skip mandatory Bluetooth accessory pairing screen on first boot
++        disableComponent(context, BluetoothSetupActivity.class);
+         if (!hasBiometric(context)) {
+             disableComponent(context, BiometricActivity.class);
+         }

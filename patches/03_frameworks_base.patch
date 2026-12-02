@@ -1,0 +1,500 @@
+diff --git a/data/keyboards/Generic.kl b/data/keyboards/Generic.kl
+index 51500439..83102e0a 100644
+--- a/data/keyboards/Generic.kl
++++ b/data/keyboards/Generic.kl
+@@ -47,7 +47,7 @@ key 24    O
+ key 25    P
+ key 26    LEFT_BRACKET
+ key 27    RIGHT_BRACKET
+-key 28    ENTER
++key 28    DPAD_CENTER
+ key 29    CTRL_LEFT
+ key 30    A
+ key 31    S
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/NotificationShadeWindowController.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/NotificationShadeWindowController.java
+index 91a6b5d7..5737382e 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/NotificationShadeWindowController.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/NotificationShadeWindowController.java
+@@ -242,6 +242,9 @@ public class NotificationShadeWindowController implements Callback, Dumpable,
+     }
+ 
+     private void setKeyguardDark(boolean dark) {
++        if (mNotificationShadeView == null) {
++            return;
++        }
+         int vis = mNotificationShadeView.getSystemUiVisibility();
+         if (dark) {
+             vis = vis | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+@@ -344,6 +347,9 @@ public class NotificationShadeWindowController implements Callback, Dumpable,
+             }
+             visible = true;
+         }
++        if (mNotificationShadeView == null) {
++            return;
++        }
+         if (visible) {
+             mNotificationShadeView.setVisibility(View.VISIBLE);
+         } else {
+@@ -415,7 +421,7 @@ public class NotificationShadeWindowController implements Callback, Dumpable,
+         applyHasTopUi(state);
+         applyNotTouchable(state);
+         applyStatusBarColorSpaceAgnosticFlag(state);
+-        if (mLp != null && mLp.copyFrom(mLpChanged) != 0) {
++        if (mLp != null && mNotificationShadeView != null && mLp.copyFrom(mLpChanged) != 0) {
+             mWindowManager.updateViewLayout(mNotificationShadeView, mLp);
+         }
+         if (mHasTopUi != mHasTopUiChanged) {
+@@ -529,7 +535,9 @@ public class NotificationShadeWindowController implements Callback, Dumpable,
+     public void setScrimsVisibility(int scrimsVisibility) {
+         mCurrentState.mScrimsVisibility = scrimsVisibility;
+         apply(mCurrentState);
+-        mScrimsVisibilityListener.accept(scrimsVisibility);
++        if (mScrimsVisibilityListener != null) {
++            mScrimsVisibilityListener.accept(scrimsVisibility);
++        }
+     }
+ 
+     /**
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java
+index 68b83fb6..c4e09397 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java
+@@ -306,7 +306,8 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+ 
+     private void updateLockIcon() {
+         // Not all form factors have a lock icon
+-        if (mLockIconContainer == null) {
++        if (mLockIconContainer == null || mBouncer == null
++                || mNotificationPanelViewController == null) {
+             return;
+         }
+         boolean keyguardWithoutQs = mStatusBarStateController.getState() == StatusBarState.KEYGUARD
+@@ -341,6 +342,9 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+      */
+     @Override
+     public void show(Bundle options) {
++        if (mStatusBar == null || mBouncer == null || mContainer == null) {
++            return;
++        }
+         mShowing = true;
+         mNotificationShadeWindowController.setKeyguardShowing(true);
+         mKeyguardStateController.notifyKeyguardState(mShowing,
+@@ -355,6 +359,9 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+      * {@link KeyguardBouncer#needsFullscreenBouncer()}.
+      */
+     protected void showBouncerOrKeyguard(boolean hideBouncerWhenShowing) {
++        if (mStatusBar == null || mBouncer == null) {
++            return;
++        }
+         if (mBouncer.needsFullscreenBouncer() && !mDozing) {
+             // The keyguard might be showing (already). So we need to hide it.
+             mStatusBar.hideKeyguard();
+@@ -398,7 +405,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+      * dragging it and translation should be deferred {@see KeyguardBouncer#show(boolean, boolean)}
+      */
+     public void showBouncer(boolean scrimmed) {
+-        if (mShowing && !mBouncer.isShowing()) {
++        if (mShowing && mBouncer != null && !mBouncer.isShowing()) {
+             mBouncer.show(false /* resetSecuritySelection */, scrimmed);
+         }
+         updateStates();
+@@ -411,7 +418,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+ 
+     public void dismissWithAction(OnDismissAction r, Runnable cancelAction,
+             boolean afterKeyguardGone, String message) {
+-        if (mShowing) {
++        if (mShowing && mBouncer != null) {
+             cancelPendingWakeupAction();
+             // If we're dozing, this needs to be delayed until after we wake up - unless we're
+             // wake-and-unlocking, because there dozing will last until the end of the transition.
+@@ -433,6 +440,9 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+     }
+ 
+     private boolean isWakeAndUnlocking() {
++        if (mBiometricUnlockController == null) {
++            return false;
++        }
+         int mode = mBiometricUnlockController.getMode();
+         return mode == MODE_WAKE_AND_UNLOCK || mode == MODE_WAKE_AND_UNLOCK_PULSING;
+     }
+@@ -446,6 +456,9 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+ 
+     @Override
+     public void reset(boolean hideBouncerWhenShowing) {
++        if (mStatusBar == null || mBouncer == null) {
++            return;
++        }
+         if (mShowing) {
+             if (mOccluded && !mDozing) {
+                 mStatusBar.hideKeyguard();
+@@ -462,19 +475,27 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+ 
+     @Override
+     public void onStartedWakingUp() {
+-        mStatusBar.getNotificationShadeWindowView().getWindowInsetsController()
+-                .setAnimationsDisabled(false);
++        if (mStatusBar != null && mStatusBar.getNotificationShadeWindowView() != null
++                && mStatusBar.getNotificationShadeWindowView().getWindowInsetsController() != null) {
++            mStatusBar.getNotificationShadeWindowView().getWindowInsetsController()
++                    .setAnimationsDisabled(false);
++        }
+     }
+ 
+     @Override
+     public void onStartedGoingToSleep() {
+-        mStatusBar.getNotificationShadeWindowView().getWindowInsetsController()
+-                .setAnimationsDisabled(true);
++        if (mStatusBar != null && mStatusBar.getNotificationShadeWindowView() != null
++                && mStatusBar.getNotificationShadeWindowView().getWindowInsetsController() != null) {
++            mStatusBar.getNotificationShadeWindowView().getWindowInsetsController()
++                    .setAnimationsDisabled(true);
++        }
+     }
+ 
+     @Override
+     public void onFinishedGoingToSleep() {
+-        mBouncer.onScreenTurnedOff();
++        if (mBouncer != null) {
++            mBouncer.onScreenTurnedOff();
++        }
+     }
+ 
+     @Override
+@@ -486,7 +507,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+     private void setDozing(boolean dozing) {
+         if (mDozing != dozing) {
+             mDozing = dozing;
+-            if (dozing || mBouncer.needsFullscreenBouncer() || mOccluded) {
++            if (dozing || (mBouncer != null && mBouncer.needsFullscreenBouncer()) || mOccluded) {
+                 reset(dozing /* hideBouncerWhenShowing */);
+             }
+             updateStates();
+@@ -519,6 +540,11 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+ 
+     @Override
+     public void setOccluded(boolean occluded, boolean animate) {
++        if (mStatusBar == null || mBouncer == null) {
++            mOccluded = occluded;
++            mNotificationShadeWindowController.setKeyguardOccluded(occluded);
++            return;
++        }
+         mStatusBar.setOccluded(occluded);
+         if (occluded && !mOccluded && mShowing) {
+             SysUiStatsLog.write(SysUiStatsLog.KEYGUARD_STATE_CHANGED,
+@@ -545,7 +571,9 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+             mMediaManager.updateMediaMetaData(false, animate && !occluded);
+         }
+         mNotificationShadeWindowController.setKeyguardOccluded(occluded);
+-        mStatusBar.getVisualizerView().setOccluded(occluded);
++        if (mStatusBar.getVisualizerView() != null) {
++            mStatusBar.getVisualizerView().setOccluded(occluded);
++        }
+ 
+         // setDozing(false) will call reset once we stop dozing.
+         if (!mDozing) {
+@@ -564,18 +592,32 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+ 
+     @Override
+     public void startPreHideAnimation(Runnable finishRunnable) {
+-        if (mBouncer.isShowing()) {
++        if (mBouncer != null && mBouncer.isShowing()) {
+             mBouncer.startPreHideAnimation(finishRunnable);
+-            mStatusBar.onBouncerPreHideAnimation();
++            if (mStatusBar != null) {
++                mStatusBar.onBouncerPreHideAnimation();
++            }
+         } else if (finishRunnable != null) {
+             finishRunnable.run();
+         }
+-        mNotificationPanelViewController.blockExpansionForCurrentTouch();
++        if (mNotificationPanelViewController != null) {
++            mNotificationPanelViewController.blockExpansionForCurrentTouch();
++        }
+         updateLockIcon();
+     }
+ 
+     @Override
+     public void hide(long startTime, long fadeoutDuration) {
++        if (mStatusBar == null || mBouncer == null || mBiometricUnlockController == null) {
++            mShowing = false;
++            mKeyguardStateController.notifyKeyguardState(mShowing,
++                    mKeyguardStateController.isOccluded());
++            launchPendingWakeupAction();
++            executeAfterKeyguardGoneAction();
++            mNotificationShadeWindowController.setKeyguardShowing(false);
++            mViewMediatorCallback.keyguardGone();
++            return;
++        }
+         mShowing = false;
+         mKeyguardStateController.notifyKeyguardState(mShowing,
+                 mKeyguardStateController.isOccluded());
+@@ -671,6 +713,9 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+     }
+ 
+     private boolean needsBypassFading() {
++        if (mBiometricUnlockController == null || mBypassController == null) {
++            return false;
++        }
+         return (mBiometricUnlockController.getMode() == MODE_UNLOCK_FADING
+                 || mBiometricUnlockController.getMode() == MODE_WAKE_AND_UNLOCK_PULSING
+                 || mBiometricUnlockController.getMode() == MODE_WAKE_AND_UNLOCK)
+@@ -693,10 +738,16 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+ 
+     public void onThemeChanged() {
+         hideBouncer(true /* destroyView */);
+-        mBouncer.prepare();
++        if (mBouncer != null) {
++            mBouncer.prepare();
++        }
+     }
+ 
+     public void onKeyguardFadedAway() {
++        if (mContainer == null || mStatusBar == null
++                || mNotificationPanelViewController == null || mBiometricUnlockController == null) {
++            return;
++        }
+         mContainer.postDelayed(() -> mNotificationShadeWindowController
+                         .setKeyguardFadingAway(false), 100);
+         ViewGroupFadeHelper.reset(mNotificationPanelViewController.getView());
+@@ -730,14 +781,16 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+ 
+     @Override
+     public void dismissAndCollapse() {
+-        mStatusBar.executeRunnableDismissingKeyguard(null, null, true, false, true);
++        if (mStatusBar != null) {
++            mStatusBar.executeRunnableDismissingKeyguard(null, null, true, false, true);
++        }
+     }
+ 
+     /**
+      * WARNING: This method might cause Binder calls.
+      */
+     public boolean isSecure() {
+-        return mBouncer.isSecure();
++        return mBouncer != null && mBouncer.isSecure();
+     }
+ 
+     @Override
+@@ -754,8 +807,10 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+      * @return whether the back press has been handled
+      */
+     public boolean onBackPressed(boolean hideImmediately) {
+-        if (mBouncer.isShowing()) {
+-            mStatusBar.endAffordanceLaunch();
++        if (mBouncer != null && mBouncer.isShowing()) {
++            if (mStatusBar != null) {
++                mStatusBar.endAffordanceLaunch();
++            }
+             // The second condition is for SIM card locked bouncer
+             if (mBouncer.isScrimmed() && !mBouncer.needsFullscreenBouncer()) {
+                 hideBouncer(false);
+@@ -770,16 +825,16 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+ 
+     @Override
+     public boolean isBouncerShowing() {
+-        return mBouncer.isShowing();
++        return mBouncer != null && mBouncer.isShowing();
+     }
+ 
+     @Override
+     public boolean bouncerIsOrWillBeShowing() {
+-        return mBouncer.isShowing() || mBouncer.inTransit();
++        return mBouncer != null && (mBouncer.isShowing() || mBouncer.inTransit());
+     }
+ 
+     public boolean isFullscreenBouncer() {
+-        return mBouncer.isFullscreenBouncer();
++        return mBouncer != null && mBouncer.isFullscreenBouncer();
+     }
+ 
+     private long getNavBarShowDelay() {
+@@ -806,6 +861,10 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+     };
+ 
+     protected void updateStates() {
++        if (mContainer == null || mBouncer == null || mStatusBar == null
++                || mBiometricUnlockController == null) {
++            return;
++        }
+         int vis = mContainer.getSystemUiVisibility();
+         boolean showing = mShowing;
+         boolean occluded = mOccluded;
+@@ -863,6 +922,9 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+     }
+ 
+     protected void updateNavigationBarVisibility(boolean navBarVisible) {
++        if (mStatusBar == null || mContainer == null) {
++            return;
++        }
+         if (mStatusBar.getNavigationBarView() != null) {
+             if (navBarVisible) {
+                 long delay = getNavBarShowDelay();
+@@ -888,6 +950,9 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+      * @return Whether the navigation bar should be made visible based on the current state.
+      */
+     protected boolean isNavBarVisible() {
++        if (mBiometricUnlockController == null || mBouncer == null) {
++            return false;
++        }
+         int biometricMode = mBiometricUnlockController.getMode();
+         boolean keyguardShowing = mShowing && !mOccluded;
+         boolean hideWhileDozing = mDozing && biometricMode != MODE_WAKE_AND_UNLOCK_PULSING;
+@@ -912,11 +977,11 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+     }
+ 
+     public boolean shouldDismissOnMenuPressed() {
+-        return mBouncer.shouldDismissOnMenuPressed();
++        return mBouncer != null && mBouncer.shouldDismissOnMenuPressed();
+     }
+ 
+     public boolean interceptMediaKey(KeyEvent event) {
+-        return mBouncer.interceptMediaKey(event);
++        return mBouncer != null && mBouncer.interceptMediaKey(event);
+     }
+ 
+     public void readyForKeyguardDone() {
+@@ -925,7 +990,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+ 
+     @Override
+     public boolean shouldDisableWindowAnimationsForUnlock() {
+-        return mStatusBar.isInLaunchTransition();
++        return mStatusBar != null && mStatusBar.isInLaunchTransition();
+     }
+ 
+     @Override
+@@ -939,12 +1004,14 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+     }
+ 
+     public boolean isSecure(int userId) {
+-        return mBouncer.isSecure() || mLockPatternUtils.isSecure(userId);
++        return (mBouncer != null && mBouncer.isSecure()) || mLockPatternUtils.isSecure(userId);
+     }
+ 
+     @Override
+     public void keyguardGoingAway() {
+-        mStatusBar.keyguardGoingAway();
++        if (mStatusBar != null) {
++            mStatusBar.keyguardGoingAway();
++        }
+     }
+ 
+     @Override
+@@ -962,16 +1029,21 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+      * fingerprint.
+      */
+     public void notifyKeyguardAuthenticated(boolean strongAuth) {
+-        mBouncer.notifyKeyguardAuthenticated(strongAuth);
++        if (mBouncer != null) {
++            mBouncer.notifyKeyguardAuthenticated(strongAuth);
++        }
+     }
+ 
+     public void showBouncerMessage(String message, ColorStateList colorState) {
+-        mBouncer.showMessage(message, colorState);
++        if (mBouncer != null) {
++            mBouncer.showMessage(message, colorState);
++        }
+     }
+ 
+     @Override
+     public ViewRootImpl getViewRootImpl() {
+-        return mStatusBar.getStatusBarView().getViewRootImpl();
++        return (mStatusBar != null && mStatusBar.getStatusBarView() != null)
++                ? mStatusBar.getStatusBarView().getViewRootImpl() : null;
+     }
+ 
+     public void launchPendingWakeupAction() {
+@@ -996,6 +1068,9 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+     }
+ 
+     public boolean bouncerNeedsScrimming() {
++        if (mBouncer == null || mStatusBar == null) {
++            return mOccluded;
++        }
+         return mOccluded || mBouncer.willDismissWithAction()
+                 || mStatusBar.isFullScreenUserSwitcherState()
+                 || (mBouncer.isShowing() && mBouncer.isScrimmed())
+diff --git a/packages/SystemUI/src/com/android/systemui/volume/VolumeDialogImpl.java b/packages/SystemUI/src/com/android/systemui/volume/VolumeDialogImpl.java
+index 332d0791..58d6cbb9 100644
+--- a/packages/SystemUI/src/com/android/systemui/volume/VolumeDialogImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/volume/VolumeDialogImpl.java
+@@ -993,7 +993,7 @@ public class VolumeDialogImpl implements VolumeDialog,
+                     mDialogRowsView.getLayoutParams().width = mContext.getResources()
+                             .getDimensionPixelSize(R.dimen.volume_dialog_panel_width);
+                     updateExpandedRows(mExpanded);
+-                    mExpandRows.setExpanded(mExpanded);
++                    if (mExpandRows != null) mExpandRows.setExpanded(mExpanded);
+                     mAllyStream = -1;
+                     mMusicHidden = false;
+                     tryToRemoveCaptionsTooltip();
+diff --git a/services/core/java/com/android/server/RescueParty.java b/services/core/java/com/android/server/RescueParty.java
+index 9fc8f0b5..e953d01e 100644
+--- a/services/core/java/com/android/server/RescueParty.java
++++ b/services/core/java/com/android/server/RescueParty.java
+@@ -458,7 +458,7 @@ public class RescueParty {
+                 if (pm.getModuleInfo(packageName, 0) != null) {
+                     return true;
+                 }
+-            } catch (PackageManager.NameNotFoundException ignore) {
++            } catch (PackageManager.NameNotFoundException | IllegalStateException ignore) {
+             }
+ 
+             try {
+diff --git a/services/core/java/com/android/server/hdmi/HdmiControlService.java b/services/core/java/com/android/server/hdmi/HdmiControlService.java
+index 87a908c1..c70ea07f 100644
+--- a/services/core/java/com/android/server/hdmi/HdmiControlService.java
++++ b/services/core/java/com/android/server/hdmi/HdmiControlService.java
+@@ -509,7 +509,7 @@ public class HdmiControlService extends SystemService {
+         mProhibitMode = false;
+         mHdmiControlEnabled = readBooleanSetting(Global.HDMI_CONTROL_ENABLED, true);
+         mHdmiCecVolumeControlEnabled = readBooleanSetting(
+-                Global.HDMI_CONTROL_VOLUME_CONTROL_ENABLED, true);
++                Global.HDMI_CONTROL_VOLUME_CONTROL_ENABLED, false);
+         mMhlInputChangeEnabled = readBooleanSetting(Global.MHL_INPUT_SWITCHING_ENABLED, true);
+ 
+         if (mCecController == null) {
+@@ -3138,7 +3138,7 @@ public class HdmiControlService extends SystemService {
+         if (enabled) {
+             enableHdmiControlService();
+             setHdmiCecVolumeControlEnabled(
+-                    readBooleanSetting(Global.HDMI_CONTROL_VOLUME_CONTROL_ENABLED, true));
++                    readBooleanSetting(Global.HDMI_CONTROL_VOLUME_CONTROL_ENABLED, false));
+             return;
+         }
+ 
+diff --git a/services/core/java/com/android/server/pm/PackageManagerService.java b/services/core/java/com/android/server/pm/PackageManagerService.java
+index 001e4ad4..ad00f712 100644
+--- a/services/core/java/com/android/server/pm/PackageManagerService.java
++++ b/services/core/java/com/android/server/pm/PackageManagerService.java
+@@ -6815,6 +6815,17 @@ public class PackageManagerService extends IPackageManager.Stub
+                     Slog.v(TAG, r0.activityInfo.name + "=" + r0.priority + " vs "
+                             + r1.activityInfo.name + "=" + r1.priority);
+                 }
++                // Allow an explicit HOME role / PreferredActivity (e.g. priority=0)
++                // to take precedence over stock TVLauncher (priority=2), while preserving
++                // SetupWizard (priority=9) and CryptKeeper (priority=10) precedence.
++                if (isHomeIntent(intent) && r0.priority <= 2) {
++                    ResolveInfo ri = findPreferredActivityNotLocked(intent, resolvedType,
++                            flags, query, r0.priority, true, false, debug, userId,
++                            queryMayBeFiltered);
++                    if (ri != null) {
++                        return ri;
++                    }
++                }
+                 // If the first activity has a higher priority, or a different
+                 // default, then it is always desirable to pick it.
+                 if (r0.priority != r1.priority
+diff --git a/services/core/java/com/android/server/wm/AppWarnings.java b/services/core/java/com/android/server/wm/AppWarnings.java
+index 21b68095..79bb982a 100644
+--- a/services/core/java/com/android/server/wm/AppWarnings.java
++++ b/services/core/java/com/android/server/wm/AppWarnings.java
+@@ -157,6 +157,9 @@ class AppWarnings {
+      * @param r activity record for which the warning may be displayed
+      */
+     public void showDeprecatedTargetDialogIfNeeded(ActivityRecord r) {
++        if ("me.phh.superuser".equals(r.packageName)) {
++            return;
++        }
+         if (r.info.applicationInfo.targetSdkVersion < Build.VERSION.MIN_SUPPORTED_TARGET_SDK_INT) {
+             mUiHandler.showDeprecatedTargetDialog(r);
+         }

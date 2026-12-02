@@ -1,0 +1,11 @@
+# REDONE RO01 user performance hook (runs /data/local/perf_mode.sh if present)
+service appsdisable /system/bin/appsdisable
+    class late_start
+    user root
+    group root
+    seclabel u:r:phhsu_daemon:s0
+    oneshot
+    disabled
+
+on property:sys.boot_completed=1
+    start appsdisable

@@ -1,0 +1,8 @@
+--- "ueventd.rc.orig"	2026-11-23 14:38:06.524059300 -0300
++++ "ueventd.rc"	2026-11-16 02:39:59.073169500 -0300
+@@ -37,3 +37,5 @@
+ 
+ # sysfs properties
+ /sys/devices/virtual/input/input*   delay          0660  root   input
++
++/dev/rtkbt_dev                0660    bluetooth   net_bt_admin

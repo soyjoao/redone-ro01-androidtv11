@@ -1,0 +1,12 @@
+key 39   BACK
+key 131   MENU
+key 19   DPAD_CENTER
+key 64   DPAD_DOWN
+key 56   DPAD_UP
+key 115   HOME
+key 55   DPAD_LEFT
+key 57   DPAD_RIGHT
+key 135   VOLUME_UP
+key 137   VOLUME_DOWN
+key 129   POWER
+# key 72   MOUSE # unsupported in A11

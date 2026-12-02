@@ -1,0 +1,14 @@
+on post-fs-data
+    insmod /vendor/modules/rtk_btusb.ko
+
+on boot
+    setprop persist.vendor.overlay.bluetooth_vendor realtek
+    setprop persist.vendor.overlay.bluetooth_support 1
+    chmod 0660 /dev/rtkbt_dev
+    chown bluetooth net_bt_admin /dev/rtkbt_dev
+
+on property:persist.vendor.overlay.bluetooth_support=0
+    setprop persist.vendor.overlay.bluetooth_support 1
+
+on property:persist.vendor.overlay.bluetooth_vendor=NULL
+    setprop persist.vendor.overlay.bluetooth_vendor realtek

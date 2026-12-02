@@ -1,0 +1,243 @@
+diff --git a/base.mk b/base.mk
+index e8ac0a3..498b5e4 100644
+--- a/base.mk
++++ b/base.mk
+@@ -1,9 +1,6 @@
+ #Huawei devices don't declare fingerprint and telephony hardware feature
+ #TODO: Proper detection
+ PRODUCT_COPY_FILES := \
+-	frameworks/native/data/etc/android.hardware.fingerprint.xml:system/etc/permissions/android.hardware.fingerprint.xml \
+-	frameworks/native/data/etc/android.hardware.telephony.gsm.xml:system/etc/permissions/android.hardware.telephony.gsm.xml \
+-	frameworks/native/data/etc/android.hardware.telephony.ims.xml:system/etc/permissions/android.hardware.telephony.ims.xml \
+ 	frameworks/native/data/etc/android.hardware.bluetooth.xml:system/etc/permissions/android.hardware.bluetooth.xml \
+ 	frameworks/native/data/etc/android.hardware.bluetooth_le.xml:system/etc/permissions/android.hardware.bluetooth_le.xml \
+ 	frameworks/native/data/etc/android.hardware.usb.host.xml:system/etc/permissions/android.hardware.usb.host.xml \
+@@ -30,7 +27,7 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
+ 	ro.build.version.all_codenames=$(PLATFORM_VERSION_ALL_CODENAMES) \
+ 	ro.build.version.release=$(PLATFORM_VERSION) \
+ 	ro.build.version.security_patch=$(PLATFORM_SECURITY_PATCH) \
+-	ro.adb.secure=0 \
++	ro.adb.secure=1 \
+ 	ro.logd.auditd=true
+ 
+ #Huawei HiSuite (also other OEM custom programs I guess) it's of no use in AOSP builds
+@@ -76,12 +73,6 @@ PRODUCT_PACKAGES += \
+ 	bootctl \
+ 	vintf \
+ 
+-# Fix Offline Charging on Huawmeme
+-PRODUCT_PACKAGES += \
+-	huawei-charger
+-PRODUCT_COPY_FILES += \
+-	$(call find-copy-subdir-files,*,device/phh/treble/huawei_charger/files,system/etc/charger)
+-
+ PRODUCT_COPY_FILES += \
+ 	device/phh/treble/twrp/twrp.rc:system/etc/init/twrp.rc \
+ 	device/phh/treble/twrp/twrp.sh:system/bin/twrp.sh \
+@@ -147,15 +138,6 @@ PRODUCT_PACKAGES += \
+ PRODUCT_COPY_FILES += \
+ 	device/phh/treble/files/adbd.rc:system/etc/init/adbd.rc
+ 
+-#MTK incoming SMS fix
+-PRODUCT_PACKAGES += \
+-	mtk-sms-fwk-ready
+-
+-# Helper to debug Xiaomi motorized camera
+-PRODUCT_PACKAGES += \
+-	xiaomi-motor \
+-	oneplus-motor
+-
+ PRODUCT_PACKAGES += \
+ 	Stk
+ 
+@@ -169,16 +151,9 @@ PRODUCT_COPY_FILES += \
+ PRODUCT_COPY_FILES += \
+ 	device/phh/treble/remove-telephony.sh:system/bin/remove-telephony.sh \
+ 
+-PRODUCT_COPY_FILES += \
+-	frameworks/native/data/etc/android.software.secure_lock_screen.xml:system/etc/permissions/android.software.secure_lock_screen.xml \
+-	device/phh/treble/files/android.software.controls.xml:system/etc/permissions/android.software.controls.xml \
+-
+ PRODUCT_COPY_FILES += \
+         device/phh/treble/ld.config.26.txt:system/etc/ld.config.26.txt \
+ 
+-PRODUCT_PACKAGES += \
+-    asus-motor
+-
+ # Privapp-permissions whitelist for PhhTrebleApp
+ PRODUCT_COPY_FILES += \
+ 	device/phh/treble/privapp-permissions-me.phh.treble.app.xml:system/etc/permissions/privapp-permissions-me.phh.treble.app.xml
+@@ -190,11 +165,6 @@ PRODUCT_COPY_FILES += \
+ 	device/phh/treble/remote/phh-remotectl.sh:system/bin/phh-remotectl.sh \
+ 
+ PRODUCT_PACKAGES += \
+-	android.hardware.biometrics.fingerprint@2.1-service.oppo.compat \
+-	android.hardware.biometrics.fingerprint@2.1-service.oplus.compat \
+-
+-PRODUCT_PACKAGES += \
+-	vr_hwc \
+ 	curl \
+ 	healthd \
+ 
+@@ -205,5 +175,3 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
+ PRODUCT_PACKAGES += \
+     NavigationBarMode2ButtonOverlay
+ 
+-PRODUCT_PACKAGES += \
+-	oplus-alert-slider
+diff --git a/bluetooth/bdroid_buildcfg.h b/bluetooth/bdroid_buildcfg.h
+index 166bd4a..c5416fc 100644
+--- a/bluetooth/bdroid_buildcfg.h
++++ b/bluetooth/bdroid_buildcfg.h
+@@ -37,7 +37,7 @@ static inline const char* BtmDefLocalName()
+     // Fallback to ro.product.model
+     return "";
+ #endif
+-    return "hello";
++    return "";
+ }
+ 
+ static inline int BtmBypassExtraAclSetup() {
+@@ -45,7 +45,7 @@ static inline int BtmBypassExtraAclSetup() {
+     int8_t prop = property_get_bool("persist.sys.bt_acl_bypass", false);
+     return prop == true;
+ #endif
+-    return 1;
++    return 0;
+ }
+ 
+ #define BTM_DEF_LOCAL_NAME BtmDefLocalName()
+diff --git a/generate.sh b/generate.sh
+index 15c5571..7eea435 100644
+--- a/generate.sh
++++ b/generate.sh
+@@ -92,7 +92,7 @@ PRODUCT_SYSTEM_BRAND := Phh
+ PRODUCT_MODEL := Phh-Treble $apps_name
+ 
+ # Overwrite the inherited "emulator" characteristics
+-PRODUCT_CHARACTERISTICS := device
++PRODUCT_CHARACTERISTICS := tv
+ 
+ PRODUCT_PACKAGES += $extra_packages
+ 
+diff --git a/lineage_atv.mk b/lineage_atv.mk
+new file mode 100644
+index 0000000..69ceb85
+--- /dev/null
++++ b/lineage_atv.mk
+@@ -0,0 +1,76 @@
++# Native LineageOS 18.1 Android TV config for Treble GSI (REDONE RO01 / Allwinner H616)
++TARGET_ATV_RES_FORCE := false
++PRODUCT_IS_ATV := true
++
++$(call inherit-product, vendor/lineage/config/common_full_tv.mk)
++-include vendor/lineage/build/core/config.mk
++-include vendor/lineage/build/core/apicheck.mk
++
++# Core Android TV packages (TvSettings, TvProvider, TV media tuner JNI, remote provider)
++PRODUCT_PACKAGES += \
++    TvSettings \
++    TvProvider \
++    libmedia_tv_tuner \
++    com.android.media.tv.remoteprovider
++
++# Android TV framework, SystemUI (TvStatusBar + no keyguard), and SettingsProvider overlays
++DEVICE_PACKAGE_OVERLAYS += \
++    device/google/atv/overlay
++
++# Android TV audio sounds
++$(call inherit-product-if-exists, frameworks/base/data/sounds/AudioTv.mk)
++
++# RO01 1GB RAM + HDMI-CEC + AV sync base defaults (/system/etc/prop.default)
++PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
++    ro.config.low_ram=true \
++    ro.lmk.use_psi=true \
++    ro.hdmi.device_type=4 \
++    persist.sys.media.avsync=true
++
++# RO01 1GB RAM + ADB security overrides in /product/build.prop (loaded AFTER /vendor/build.prop per property_service.cpp:962)
++PRODUCT_PRODUCT_PROPERTIES += \
++    ro.config.per_app_memcg=false \
++    dalvik.vm.dex2oat-threads=2 \
++    dalvik.vm.boot-dex2oat-threads=2 \
++    dalvik.vm.image-dex2oat-threads=2 \
++    dalvik.vm.dex2oat-Xmx=256m \
++    dalvik.vm.heapgrowthlimit=96m \
++    dalvik.vm.heapsize=192m \
++    ro.logd.size=65536 \
++    ro.logd.size.main=262144 \
++    ro.logd.size.system=262144 \
++    ro.logd.size.crash=262144 \
++    persist.traced.enable=0 \
++    pm.dexopt.shared=quicken \
++    pm.dexopt.downgrade_after_inactive_days=10 \
++    ro.adb.secure=1 \
++    persist.adb.tcp.port=5555
++
++# HDMI-CEC feature permission (required by SystemServer to start HdmiControlService)
++PRODUCT_COPY_FILES += \
++    frameworks/native/data/etc/android.hardware.hdmi.cec.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/android.hardware.hdmi.cec.xml
++
++# Sanitized REDONE RO01 IR keylayouts (validated by validatekeymaps against Android 11 InputEventLabels.h)
++PRODUCT_COPY_FILES += \
++    device/phh/treble/ro01_keylayouts/sunxi-ir.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/sunxi-ir.kl \
++    device/phh/treble/ro01_keylayouts/sunxi-ir-uinput.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/sunxi-ir-uinput.kl \
++    device/phh/treble/ro01_keylayouts/virtual-remote.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/virtual-remote.kl \
++    device/phh/treble/ro01_keylayouts/customer_rc5_ir_04.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_rc5_ir_04.kl \
++    device/phh/treble/ro01_keylayouts/customer_ir_2992.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_ir_2992.kl \
++    device/phh/treble/ro01_keylayouts/customer_ir_4040.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_ir_4040.kl \
++    device/phh/treble/ro01_keylayouts/customer_ir_4cb3.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_ir_4cb3.kl \
++    device/phh/treble/ro01_keylayouts/customer_ir_7f80.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_ir_7f80.kl \
++    device/phh/treble/ro01_keylayouts/customer_ir_9f00.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_ir_9f00.kl \
++    device/phh/treble/ro01_keylayouts/customer_ir_bc00.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_ir_bc00.kl \
++    device/phh/treble/ro01_keylayouts/customer_ir_dd22.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_ir_dd22.kl \
++    device/phh/treble/ro01_keylayouts/customer_ir_df00.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_ir_df00.kl \
++    device/phh/treble/ro01_keylayouts/customer_ir_fb04.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_ir_fb04.kl \
++    device/phh/treble/ro01_keylayouts/customer_ir_fc00.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_ir_fc00.kl \
++    device/phh/treble/ro01_keylayouts/customer_ir_fe01.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_ir_fe01.kl \
++    device/phh/treble/ro01_keylayouts/customer_ir_ff00.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/customer_ir_ff00.kl
++
++# REDONE RO01 v3: native IR (customer_ir_fe01) & Air Mouse Back translator
++PRODUCT_PACKAGES += ro01_ir_daemon
++PRODUCT_COPY_FILES += \
++    device/phh/treble/ro01_ir/ro01_ir.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/ro01_ir.rc \
++    device/phh/treble/ro01_ir/ro01-ir-remote.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/ro01-ir-remote.kl
+diff --git a/privapp-permissions-me.phh.treble.app.xml b/privapp-permissions-me.phh.treble.app.xml
+index 1aa71c3..319f563 100644
+--- a/privapp-permissions-me.phh.treble.app.xml
++++ b/privapp-permissions-me.phh.treble.app.xml
+@@ -1,6 +1,8 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <permissions>
+     <privapp-permissions package="me.phh.treble.app">
++        <permission name="android.permission.DIAGNOSTIC"/>
++        <permission name="android.permission.INSTALL_PACKAGES"/>
+         <permission name="android.permission.INTERACT_ACROSS_USERS"/>
+     </privapp-permissions>
+     <!-- fix voice channels in calls (stop unloading treble-app) -->
+diff --git a/superuser/Android.mk b/superuser/Android.mk
+new file mode 100644
+index 0000000..b60885c
+--- /dev/null
++++ b/superuser/Android.mk
+@@ -0,0 +1,10 @@
++LOCAL_PATH := $(call my-dir)
++
++include $(CLEAR_VARS)
++LOCAL_MODULE := me.phh.superuser
++LOCAL_MODULE_TAGS := optional
++LOCAL_SRC_FILES := me.phh.superuser.apk
++LOCAL_MODULE_CLASS := APPS
++LOCAL_CERTIFICATE := PRESIGNED
++LOCAL_MODULE_SUFFIX := $(COMMON_ANDROID_PACKAGE_SUFFIX)
++include $(BUILD_PREBUILT)
+diff --git a/system.prop b/system.prop
+index 3dbe6df..98bdbb5 100644
+--- a/system.prop
++++ b/system.prop
+@@ -1,4 +1,4 @@
+-ro.adb.secure=0
++ro.adb.secure=1
+ #Some devices have sdcardfs kernel panicing on 8.0
+ #Disable for everyone for the moment
+ ro.sys.sdcardfs=0

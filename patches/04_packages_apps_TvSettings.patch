@@ -1,0 +1,2459 @@
+diff --git a/Settings/AndroidManifest.xml b/Settings/AndroidManifest.xml
+index d3e75b0..e26e420 100644
+--- a/Settings/AndroidManifest.xml
++++ b/Settings/AndroidManifest.xml
+@@ -37,6 +37,8 @@
+     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
++    <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED"/>
++    <uses-permission android:name="android.permission.CHANGE_OVERLAY_PACKAGES"/>
+     <uses-permission android:name="android.permission.SET_PREFERRED_APPLICATIONS"/>
+     <uses-permission android:name="android.permission.SUGGEST_MANUAL_TIME_AND_ZONE"/>
+     <uses-permission android:name="android.permission.USE_RESERVED_DISK"/>
+@@ -359,12 +361,13 @@
+         <activity android:configChanges="keyboard|keyboardHidden|navigation"
+              android:excludeFromRecents="true"
+              android:exported="true"
+-             android:name=".device.displaysound.SoundActivity"
++             android:name=".device.displaysound.DisplaySoundActivity"
+              android:theme="@style/Theme.Settings.Transparent">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN"/>
+                 <action android:name="com.android.settings.SOUND_SETTINGS"/>
+                 <action android:name="android.settings.SOUND_SETTINGS"/>
++                <action android:name="android.settings.DISPLAY_SETTINGS"/>
+                 <action android:name="android.settings.panel.action.VOLUME"/>
+ 
+                 <category android:name="android.intent.category.DEFAULT"/>
+@@ -827,6 +830,14 @@
+                 <category android:name="android.intent.category.DEFAULT"/>
+             </intent-filter>
+         </activity>
++            <receiver android:name=".device.displaysound.AllwinnerBootReceiver"
++             android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.BOOT_COMPLETED"/>
++            </intent-filter>
++        </receiver>
++        <service android:name=".device.displaysound.AllwinnerThermalMonitorService"
++             android:exported="false"/>
+     </application>
+ 
+ </manifest>
+diff --git a/Settings/com.android.tv.settings.xml b/Settings/com.android.tv.settings.xml
+index 87a8431..dfce56e 100644
+--- a/Settings/com.android.tv.settings.xml
++++ b/Settings/com.android.tv.settings.xml
+@@ -31,5 +31,7 @@
+         <permission name="android.permission.USE_RESERVED_DISK"/>
+         <permission name="android.permission.WRITE_MEDIA_STORAGE"/>
+         <permission name="android.permission.WRITE_SECURE_SETTINGS"/>
++        <permission name="android.permission.BLUETOOTH_PRIVILEGED"/>
++        <permission name="android.permission.CHANGE_OVERLAY_PACKAGES"/>
+     </privapp-permissions>
+ </permissions>
+diff --git a/Settings/res/values-pt-rBR/aw_strings.xml b/Settings/res/values-pt-rBR/aw_strings.xml
+new file mode 100644
+index 0000000..38c8026
+--- /dev/null
++++ b/Settings/res/values-pt-rBR/aw_strings.xml
+@@ -0,0 +1,113 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="aw_hdmi_resolution_title">Resolução HDMI</string>
++    <string name="aw_screen_margin_title">Margem de tela (Overscan)</string>
++    <string name="aw_margin_width_title">Largura horizontal</string>
++    <string name="aw_margin_height_title">Altura vertical</string>
++    <string name="aw_margin_reset_title">Restaurar para 100%</string>
++    <string name="aw_hdr_mode_title">Modo HDR</string>
++    <string name="aw_hdr_unsupported">A TV conectada não informa suporte a HDR</string>
++    <string name="aw_pixel_format_title">Formato de cor</string>
++    <string name="aw_confirm_mode_title">Manter esta configuração de tela?</string>
++    <string name="aw_confirm_mode_msg">Revertendo automaticamente em %1$d segundos…</string>
++    <string name="aw_keep">Manter</string>
++    <string name="aw_revert">Reverter</string>
++
++    <string name="aw_appearance_category_title">Aparência e texto</string>
++    <string name="aw_system_font_title">Fonte do sistema</string>
++    <string name="aw_font_scale_title">Tamanho da fonte</string>
++    <string name="aw_display_density_title">Escala da tela (DPI)</string>
++    <string name="aw_screen_rotation_title">Rotação da tela</string>
++    <string name="aw_animation_scale_title">Velocidade das animações</string>
++
++    <string name="aw_audio_output_mode_title">Saída de áudio</string>
++
++    <string name="aw_front_led_title">LED frontal (Modo noturno)</string>
++    <string name="aw_front_led_summary">Manter o LED azul frontal aceso enquanto ligado</string>
++    <string name="aw_cpu_profile_title">Perfil de desempenho</string>
++    <string name="aw_thermal_protect_title">Proteção térmica</string>
++    <string name="aw_thermal_protect_summary">Reduz desempenho a 85 °C e desliga com segurança a 95 °C</string>
++    <string name="aw_thermal_warn_toast">Aviso térmico: CPU em %1$d °C! Reduzindo desempenho…</string>
++    <string name="aw_thermal_critical_toast">Temperatura CRÍTICA da CPU (%1$d °C)! Desligando…</string>
++
++    <string name="aw_cpu_temp_title">Temperatura da CPU</string>
++
++    <string name="aw_large_pointer_title">Ponteiro de mouse grande</string>
++    <string name="aw_large_pointer_summary">Aumenta o tamanho do cursor para melhor leitura na TV</string>
++    <string name="aw_pointer_speed_title">Velocidade do ponteiro</string>
++
++    <string name="aw_autostart_app_title">Iniciar app automaticamente ao ligar</string>
++    <string name="aw_autostart_none">Nenhum</string>
++
++    <string name="aw_private_dns_title">DNS Privado (DoT)</string>
++    <string name="aw_private_dns_custom_title">Servidor DNS Privado personalizado</string>
++    <string name="aw_private_dns_custom_hint">ex.: dns.adguard-dns.com</string>
++
++    <string name="aw_bt_discoverable_title">Tornar TV Box visível (2 min)</string>
++    <string name="aw_bt_discoverable_summary">Permite parear a partir do celular ou notebook</string>
++    <string name="aw_bt_discoverable_active">Visível para dispositivos próximos por 2 minutos</string>
++    <string name="aw_bt_connect">Conectar</string>
++    <string name="aw_bt_disconnect">Desconectar</string>
++    <string name="aw_bt_connecting">Conectando…</string>
++
++    <string-array name="aw_hdr_mode_entries">
++        <item>Automático</item>
++        <item>HDR (Forçar HDR10)</item>
++        <item>SDR</item>
++    </string-array>
++    <string-array name="aw_system_font_entries">
++        <item>Roboto (Padrão)</item>
++        <item>Google Sans Flex</item>
++        <item>Inter</item>
++        <item>Noto Sans</item>
++        <item>Noto Serif</item>
++    </string-array>
++    <string-array name="aw_font_scale_entries">
++        <item>Pequeno (85%)</item>
++        <item>Padrão (100%)</item>
++        <item>Grande (115%)</item>
++        <item>Muito grande (130%)</item>
++    </string-array>
++    <string-array name="aw_display_density_entries">
++        <item>213 dpi (Padrão Android TV)</item>
++        <item>180 dpi (Compacto)</item>
++        <item>160 dpi (Pequeno)</item>
++    </string-array>
++    <string-array name="aw_screen_rotation_entries">
++        <item>Paisagem (Padrão)</item>
++        <item>Automático</item>
++        <item>Retrato (90°)</item>
++        <item>Paisagem invertida (180°)</item>
++    </string-array>
++    <string-array name="aw_animation_scale_entries">
++        <item>Desativada (0x)</item>
++        <item>Rápida (0,5x)</item>
++        <item>Padrão (1,0x)</item>
++    </string-array>
++    <string-array name="aw_audio_output_entries">
++        <item>HDMI + AV Simultâneo (Padrão)</item>
++        <item>HDMI (PCM)</item>
++        <item>HDMI Passthrough (AC3/E-AC3/DTS)</item>
++        <item>Saída AV Analógica (P2)</item>
++    </string-array>
++    <string-array name="aw_cpu_profile_entries">
++        <item>Performance (1,296 GHz / GPU 600 MHz)</item>
++        <item>Equilibrado (schedutil)</item>
++        <item>Interativo (Padrão kernel)</item>
++        <item>Economia (ondemand)</item>
++    </string-array>
++    <string-array name="aw_pointer_speed_entries">
++        <item>Muito lenta</item>
++        <item>Lenta</item>
++        <item>Padrão</item>
++        <item>Rápida</item>
++        <item>Muito rápida</item>
++    </string-array>
++    <string-array name="aw_private_dns_entries">
++        <item>Desativado</item>
++        <item>Automático</item>
++        <item>AdGuard DNS (Bloqueia anúncios)</item>
++        <item>Cloudflare DNS (1.1.1.1)</item>
++        <item>Servidor personalizado…</item>
++    </string-array>
++</resources>
+diff --git a/Settings/res/values/aw_strings.xml b/Settings/res/values/aw_strings.xml
+new file mode 100644
+index 0000000..2098657
+--- /dev/null
++++ b/Settings/res/values/aw_strings.xml
+@@ -0,0 +1,182 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="aw_hdmi_resolution_title">HDMI resolution</string>
++    <string name="aw_screen_margin_title">Screen position (Overscan)</string>
++    <string name="aw_margin_width_title">Horizontal width</string>
++    <string name="aw_margin_height_title">Vertical height</string>
++    <string name="aw_margin_reset_title">Reset to 100%</string>
++    <string name="aw_hdr_mode_title">HDR mode</string>
++    <string name="aw_hdr_unsupported">Connected TV does not report HDR support</string>
++    <string name="aw_pixel_format_title">Color format</string>
++    <string name="aw_confirm_mode_title">Keep display setting?</string>
++    <string name="aw_confirm_mode_msg">Reverting automatically in %1$d seconds…</string>
++    <string name="aw_keep">Keep</string>
++    <string name="aw_revert">Revert</string>
++
++    <string name="aw_appearance_category_title">Appearance &amp; text</string>
++    <string name="aw_system_font_title">System font</string>
++    <string name="aw_font_scale_title">Font size</string>
++    <string name="aw_display_density_title">Display scale (DPI)</string>
++    <string name="aw_screen_rotation_title">Screen orientation</string>
++    <string name="aw_animation_scale_title">Animation speed</string>
++
++    <string name="aw_audio_output_mode_title">Audio output</string>
++
++    <string name="aw_front_led_title">Front LED (Night mode)</string>
++    <string name="aw_front_led_summary">Keep the blue front LED on while powered</string>
++    <string name="aw_cpu_profile_title">Performance profile</string>
++    <string name="aw_thermal_protect_title">Thermal protection</string>
++    <string name="aw_thermal_protect_summary">Throttle at 85 °C and shut down safely at 95 °C</string>
++    <string name="aw_thermal_warn_toast">Thermal warning: CPU at %1$d °C! Reducing performance…</string>
++    <string name="aw_thermal_critical_toast">CRITICAL CPU temperature (%1$d °C)! Shutting down…</string>
++
++    <string name="aw_cpu_temp_title">CPU temperature</string>
++
++    <string name="aw_large_pointer_title">Large mouse pointer</string>
++    <string name="aw_large_pointer_summary">Increase cursor size for TV viewing</string>
++    <string name="aw_pointer_speed_title">Pointer speed</string>
++
++    <string name="aw_autostart_app_title">Autostart app on boot</string>
++    <string name="aw_autostart_none">None</string>
++
++    <string name="aw_private_dns_title">Private DNS (DoT)</string>
++    <string name="aw_private_dns_custom_title">Custom Private DNS hostname</string>
++    <string name="aw_private_dns_custom_hint">e.g. dns.adguard-dns.com</string>
++
++    <string name="aw_bt_discoverable_title">Make TV Box visible (2 min)</string>
++    <string name="aw_bt_discoverable_summary">Allow phones and laptops to find this device</string>
++    <string name="aw_bt_discoverable_active">Visible to nearby devices for 2 minutes</string>
++    <string name="aw_bt_connect">Connect</string>
++    <string name="aw_bt_disconnect">Disconnect</string>
++    <string name="aw_bt_connecting">Connecting…</string>
++
++    <string-array name="aw_hdr_mode_entries">
++        <item>Auto</item>
++        <item>HDR (Force HDR10)</item>
++        <item>SDR</item>
++    </string-array>
++    <string-array name="aw_hdr_mode_values">
++        <item>0</item>
++        <item>1</item>
++        <item>3</item>
++    </string-array>
++
++    <string-array name="aw_system_font_entries">
++        <item>Roboto (Default)</item>
++        <item>Google Sans Flex</item>
++        <item>Inter</item>
++        <item>Noto Sans</item>
++        <item>Noto Serif</item>
++    </string-array>
++    <string-array name="aw_system_font_values">
++        <item></item>
++        <item>com.android.theme.font.googlesansflex</item>
++        <item>com.android.theme.font.inter</item>
++        <item>com.android.theme.font.notosans</item>
++        <item>com.android.theme.font.notoserifsource</item>
++    </string-array>
++
++    <string-array name="aw_font_scale_entries">
++        <item>Small (85%)</item>
++        <item>Default (100%)</item>
++        <item>Large (115%)</item>
++        <item>Extra large (130%)</item>
++    </string-array>
++    <string-array name="aw_font_scale_values">
++        <item>0.85</item>
++        <item>1.0</item>
++        <item>1.15</item>
++        <item>1.30</item>
++    </string-array>
++
++    <string-array name="aw_display_density_entries">
++        <item>213 dpi (Default Android TV)</item>
++        <item>180 dpi (Compact)</item>
++        <item>160 dpi (Small)</item>
++    </string-array>
++    <string-array name="aw_display_density_values">
++        <item>213</item>
++        <item>180</item>
++        <item>160</item>
++    </string-array>
++
++    <string-array name="aw_screen_rotation_entries">
++        <item>Landscape (Default)</item>
++        <item>Auto</item>
++        <item>Portrait (90°)</item>
++        <item>Reverse landscape (180°)</item>
++    </string-array>
++    <string-array name="aw_screen_rotation_values">
++        <item>0</item>
++        <item>auto</item>
++        <item>1</item>
++        <item>2</item>
++    </string-array>
++
++    <string-array name="aw_animation_scale_entries">
++        <item>Off (0x)</item>
++        <item>Fast (0.5x)</item>
++        <item>Default (1.0x)</item>
++    </string-array>
++    <string-array name="aw_animation_scale_values">
++        <item>0.0</item>
++        <item>0.5</item>
++        <item>1.0</item>
++    </string-array>
++
++    <string-array name="aw_audio_output_entries">
++        <item>HDMI + AV Simultaneous (Default)</item>
++        <item>HDMI (PCM)</item>
++        <item>HDMI Passthrough (AC3/E-AC3/DTS)</item>
++        <item>Analog AV (3.5mm)</item>
++    </string-array>
++    <string-array name="aw_audio_output_values">
++        <item>AUDIO_CODEC,AUDIO_HDMI</item>
++        <item>AUDIO_HDMI</item>
++        <item>HDMI_RAW</item>
++        <item>AUDIO_CODEC</item>
++    </string-array>
++
++    <string-array name="aw_cpu_profile_entries">
++        <item>Performance (1.296 GHz / 600 MHz GPU)</item>
++        <item>Balanced (schedutil)</item>
++        <item>Interactive (Kernel default)</item>
++        <item>Power saver (ondemand)</item>
++    </string-array>
++    <string-array name="aw_cpu_profile_values">
++        <item>performance</item>
++        <item>schedutil</item>
++        <item>interactive</item>
++        <item>ondemand</item>
++    </string-array>
++
++    <string-array name="aw_pointer_speed_entries">
++        <item>Very slow</item>
++        <item>Slow</item>
++        <item>Default</item>
++        <item>Fast</item>
++        <item>Very fast</item>
++    </string-array>
++    <string-array name="aw_pointer_speed_values">
++        <item>-5</item>
++        <item>-2</item>
++        <item>0</item>
++        <item>3</item>
++        <item>6</item>
++    </string-array>
++
++    <string-array name="aw_private_dns_entries">
++        <item>Off</item>
++        <item>Automatic</item>
++        <item>AdGuard DNS (Ad-block)</item>
++        <item>Cloudflare DNS (1.1.1.1)</item>
++        <item>Custom hostname…</item>
++    </string-array>
++    <string-array name="aw_private_dns_values">
++        <item>off</item>
++        <item>opportunistic</item>
++        <item>dns.adguard-dns.com</item>
++        <item>1dot1dot1dot1.cloudflare-dns.com</item>
++        <item>custom</item>
++    </string-array>
++</resources>
+diff --git a/Settings/res/xml/accessibility.xml b/Settings/res/xml/accessibility.xml
+index 6f02013..309e560 100644
+--- a/Settings/res/xml/accessibility.xml
++++ b/Settings/res/xml/accessibility.xml
+@@ -43,6 +43,20 @@
+             android:title="@string/accessibility_shortcut"
+             android:fragment="com.android.tv.settings.accessibility.AccessibilityShortcutFragment"/>
+ 
++    <SwitchPreference
++            android:key="accessibility_large_pointer_icon"
++            android:persistent="false"
++            android:title="@string/aw_large_pointer_title"
++            android:summary="@string/aw_large_pointer_summary"/>
++
++    <ListPreference
++            android:key="pointer_speed"
++            android:persistent="false"
++            android:title="@string/aw_pointer_speed_title"
++            android:entries="@array/aw_pointer_speed_entries"
++            android:entryValues="@array/aw_pointer_speed_values"
++            android:summary="%s"/>
++
+     <PreferenceCategory
+             android:key="system_accessibility_services"
+             android:title="@string/system_services"/>
+diff --git a/Settings/res/xml/apps.xml b/Settings/res/xml/apps.xml
+index 988d8c3..a1890af 100644
+--- a/Settings/res/xml/apps.xml
++++ b/Settings/res/xml/apps.xml
+@@ -30,6 +30,12 @@
+         android:title="@string/apps_see_all_apps"
+         android:fragment="com.android.tv.settings.device.apps.AllAppsFragment" />
+ 
++    <ListPreference
++        android:key="aw_autostart_app"
++        android:persistent="false"
++        android:title="@string/aw_autostart_app_title"
++        android:summary="%s" />
++
+     <PreferenceCategory
+         android:key="permissions"
+         android:title="@string/apps_permissions_category_title">
+diff --git a/Settings/res/xml/bluetooth_accessory.xml b/Settings/res/xml/bluetooth_accessory.xml
+index a67bb45..8892af0 100644
+--- a/Settings/res/xml/bluetooth_accessory.xml
++++ b/Settings/res/xml/bluetooth_accessory.xml
+@@ -17,6 +17,9 @@
+ 
+ <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+ 
++    <Preference
++        android:key="connectToggle"
++        android:title="@string/aw_bt_connect" />
+     <Preference
+         android:key="changeName"
+         android:title="@string/accessory_change_name"
+diff --git a/Settings/res/xml/device_info_settings.xml b/Settings/res/xml/device_info_settings.xml
+index 30009d5..dd0aeeb 100644
+--- a/Settings/res/xml/device_info_settings.xml
++++ b/Settings/res/xml/device_info_settings.xml
+@@ -80,6 +80,11 @@
+     <Preference android:key="device_feedback"
+         android:title="@string/device_feedback" />
+ 
++    <!-- Allwinner CPU temperature -->
++    <Preference android:key="aw_cpu_temp"
++        android:title="@string/aw_cpu_temp_title"
++        android:summary="@string/device_info_default"/>
++
+     <!-- Device hardware model -->
+     <Preference android:key="device_model"
+         android:title="@string/about_model"
+diff --git a/Settings/res/xml/display_sound.xml b/Settings/res/xml/display_sound.xml
+index 640316a..6e7dd7d 100644
+--- a/Settings/res/xml/display_sound.xml
++++ b/Settings/res/xml/display_sound.xml
+@@ -1,30 +1,75 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!--
+-  Copyright (C) 2016 The Android Open Source Project
+-
+-  Licensed under the Apache License, Version 2.0 (the "License");
+-  you may not use this file except in compliance with the License.
+-  You may obtain a copy of the License at
+-
+-       http://www.apache.org/licenses/LICENSE-2.0
+-
+-  Unless required by applicable law or agreed to in writing, software
+-  distributed under the License is distributed on an "AS IS" BASIS,
+-  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-  See the License for the specific language governing permissions and
+-  limitations under the License
+-  -->
+-
+ <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+     android:title="@string/device_display_sound">
+ 
+     <PreferenceCategory
+         android:key="display_category"
+         android:title="@string/display_category_title" />
++    <ListPreference
++        android:key="aw_hdmi_resolution"
++        android:title="@string/aw_hdmi_resolution_title"
++        android:summary="%s"
++        android:persistent="false" />
++    <Preference
++        android:key="aw_screen_margin"
++        android:title="@string/aw_screen_margin_title"
++        android:fragment="com.android.tv.settings.device.displaysound.AllwinnerScreenMarginFragment" />
++    <ListPreference
++        android:key="aw_hdr_mode"
++        android:title="@string/aw_hdr_mode_title"
++        android:entries="@array/aw_hdr_mode_entries"
++        android:entryValues="@array/aw_hdr_mode_values"
++        android:summary="%s"
++        android:persistent="false" />
++    <ListPreference
++        android:key="aw_pixel_format"
++        android:title="@string/aw_pixel_format_title"
++        android:summary="%s"
++        android:persistent="false" />
+     <Preference
+         android:key="advanced_display_settings"
+         android:title="@string/advanced_display_settings_title"
+         android:fragment="com.android.tv.settings.device.displaysound.AdvancedDisplayFragment" />
++
++    <PreferenceCategory
++        android:key="aw_appearance_category"
++        android:title="@string/aw_appearance_category_title" />
++    <ListPreference
++        android:key="aw_system_font"
++        android:title="@string/aw_system_font_title"
++        android:entries="@array/aw_system_font_entries"
++        android:entryValues="@array/aw_system_font_values"
++        android:summary="%s"
++        android:persistent="false" />
++    <ListPreference
++        android:key="aw_font_scale"
++        android:title="@string/aw_font_scale_title"
++        android:entries="@array/aw_font_scale_entries"
++        android:entryValues="@array/aw_font_scale_values"
++        android:summary="%s"
++        android:persistent="false" />
++    <ListPreference
++        android:key="aw_display_density"
++        android:title="@string/aw_display_density_title"
++        android:entries="@array/aw_display_density_entries"
++        android:entryValues="@array/aw_display_density_values"
++        android:summary="%s"
++        android:persistent="false" />
++    <ListPreference
++        android:key="aw_screen_rotation"
++        android:title="@string/aw_screen_rotation_title"
++        android:entries="@array/aw_screen_rotation_entries"
++        android:entryValues="@array/aw_screen_rotation_values"
++        android:summary="%s"
++        android:persistent="false" />
++    <ListPreference
++        android:key="aw_animation_scale"
++        android:title="@string/aw_animation_scale_title"
++        android:entries="@array/aw_animation_scale_entries"
++        android:entryValues="@array/aw_animation_scale_values"
++        android:summary="%s"
++        android:persistent="false" />
++
+     <PreferenceCategory
+         android:key="sound_category"
+         android:title="@string/device_sound" />
+@@ -32,6 +77,13 @@
+         android:key="sound_effects"
+         android:persistent="true"
+         android:title="@string/device_sound_effects"/>
++    <ListPreference
++        android:key="aw_audio_output_mode"
++        android:title="@string/aw_audio_output_mode_title"
++        android:entries="@array/aw_audio_output_entries"
++        android:entryValues="@array/aw_audio_output_values"
++        android:summary="%s"
++        android:persistent="false" />
+     <Preference
+         android:key="advanced_sound_settings"
+         android:title="@string/advanced_sound_settings_title"
+diff --git a/Settings/res/xml/energy_saver.xml b/Settings/res/xml/energy_saver.xml
+index ce7147d..b56ba40 100644
+--- a/Settings/res/xml/energy_saver.xml
++++ b/Settings/res/xml/energy_saver.xml
+@@ -33,4 +33,24 @@
+         android:title="@string/device_energy_saver_allow_turning_screen_off"
+         android:summary="@string/device_energy_saver_allow_turning_screen_off_description" />
+ 
++    <SwitchPreference
++        android:key="aw_front_led"
++        android:persistent="false"
++        android:title="@string/aw_front_led_title"
++        android:summary="@string/aw_front_led_summary" />
++
++    <ListPreference
++        android:key="aw_cpu_profile"
++        android:persistent="false"
++        android:title="@string/aw_cpu_profile_title"
++        android:entries="@array/aw_cpu_profile_entries"
++        android:entryValues="@array/aw_cpu_profile_values"
++        android:summary="%s" />
++
++    <SwitchPreference
++        android:key="aw_thermal_protect"
++        android:persistent="false"
++        android:title="@string/aw_thermal_protect_title"
++        android:summary="@string/aw_thermal_protect_summary" />
++
+ </PreferenceScreen>
+diff --git a/Settings/res/xml/network.xml b/Settings/res/xml/network.xml
+index d873d49..0a2a511 100644
+--- a/Settings/res/xml/network.xml
++++ b/Settings/res/xml/network.xml
+@@ -72,5 +72,12 @@
+         <Preference
+             android:key="ethernet_dhcp"
+             android:title="@string/title_wifi_ip_settings" />
++        <ListPreference
++            android:key="aw_private_dns"
++            android:persistent="false"
++            android:title="@string/aw_private_dns_title"
++            android:entries="@array/aw_private_dns_entries"
++            android:entryValues="@array/aw_private_dns_values"
++            android:summary="%s" />
+     </PreferenceCategory>
+ </PreferenceScreen>
+diff --git a/Settings/res/xml/privacy.xml b/Settings/res/xml/privacy.xml
+index bf94014..b9f00ed 100644
+--- a/Settings/res/xml/privacy.xml
++++ b/Settings/res/xml/privacy.xml
+@@ -25,13 +25,7 @@
+         android:key="location"
+         android:title="@string/system_location"
+         android:fragment="com.android.tv.settings.system.LocationFragment" />
+-    <com.android.tv.twopanelsettings.slices.SlicePreference
+-        android:key="usageAndDiag"
+-        android:title="@string/system_diagnostic"
+-        android:fragment="com.android.tv.twopanelsettings.slices.SliceFragment"
+-        custom:uri="content://com.google.android.settings.usage/usagediagnostics">
+-        <intent android:action="com.google.android.settings.USAGE_AND_DIAGNOSTICS_SETTING"/>
+-    </com.android.tv.twopanelsettings.slices.SlicePreference>
++    <!-- usageAndDiag removed: ActivityNotFoundException without Google UsageDiagnostics -->
+     <Preference
+         android:key="ads"
+         android:title="@string/about_ads">
+diff --git a/Settings/res/xml/remotes_and_accessories.xml b/Settings/res/xml/remotes_and_accessories.xml
+index 7629c75..c5c639e 100644
+--- a/Settings/res/xml/remotes_and_accessories.xml
++++ b/Settings/res/xml/remotes_and_accessories.xml
+@@ -25,4 +25,9 @@
+             android:targetClass="com.android.tv.settings.accessories.AddAccessoryActivity"
+             android:targetPackage="com.android.tv.settings"/>
+     </Preference>
++    <Preference
++        android:icon="@drawable/ic_bluetooth"
++        android:key="bt_discoverable"
++        android:title="@string/aw_bt_discoverable_title"
++        android:summary="@string/aw_bt_discoverable_summary" />
+ </PreferenceScreen>
+\ No newline at end of file
+diff --git a/Settings/src/com/android/tv/settings/about/AboutFragment.java b/Settings/src/com/android/tv/settings/about/AboutFragment.java
+index ad2cd2b..f95da93 100644
+--- a/Settings/src/com/android/tv/settings/about/AboutFragment.java
++++ b/Settings/src/com/android/tv/settings/about/AboutFragment.java
+@@ -53,6 +53,7 @@ import com.android.tv.settings.PreferenceUtils;
+ import com.android.tv.settings.R;
+ import com.android.tv.settings.SettingsPreferenceFragment;
+ import com.android.tv.settings.name.DeviceManager;
++import com.android.tv.settings.device.displaysound.AllwinnerHardwareExtrasController;
+ 
+ import java.util.stream.Collectors;
+ 
+@@ -144,6 +145,10 @@ public class AboutFragment extends SettingsPreferenceFragment {
+         }
+ 
+         findPreference(KEY_BASEBAND_VERSION).setSummary(basebandVersion);
++        final Preference cpuTempPref = findPreference("aw_cpu_temp");
++        if (cpuTempPref != null) {
++            cpuTempPref.setSummary(AllwinnerHardwareExtrasController.getCpuTemperatureString());
++        }
+         findPreference(KEY_DEVICE_MODEL).setSummary(Build.MODEL + DeviceInfoUtils.getMsvSuffix());
+         findPreference(KEY_EQUIPMENT_ID)
+                 .setSummary(getSystemPropertySummary(PROPERTY_EQUIPMENT_ID));
+diff --git a/Settings/src/com/android/tv/settings/accessibility/AccessibilityFragment.java b/Settings/src/com/android/tv/settings/accessibility/AccessibilityFragment.java
+index 52e9d9d..42d72da 100644
+--- a/Settings/src/com/android/tv/settings/accessibility/AccessibilityFragment.java
++++ b/Settings/src/com/android/tv/settings/accessibility/AccessibilityFragment.java
+@@ -30,6 +30,8 @@ import android.text.TextUtils;
+ import android.view.accessibility.AccessibilityManager;
+ 
+ import androidx.annotation.Keep;
++import android.hardware.input.InputManager;
++import androidx.preference.ListPreference;
+ import androidx.preference.Preference;
+ import androidx.preference.PreferenceGroup;
+ import androidx.preference.SwitchPreference;
+@@ -90,6 +92,33 @@ public class AccessibilityFragment extends SettingsPreferenceFragment {
+         highContrastPreference.setChecked(Settings.Secure.getInt(getContext().getContentResolver(),
+                 Settings.Secure.ACCESSIBILITY_HIGH_TEXT_CONTRAST_ENABLED, 0) == 1);
+ 
++        SwitchPreference largePtr = findPreference("accessibility_large_pointer_icon");
++        if (largePtr != null) {
++            largePtr.setChecked(Settings.Secure.getInt(
++                    getContext().getContentResolver(),
++                    Settings.Secure.ACCESSIBILITY_LARGE_POINTER_ICON, 0) != 0);
++            largePtr.setOnPreferenceChangeListener((pref, newVal) -> {
++                Settings.Secure.putInt(getContext().getContentResolver(),
++                        Settings.Secure.ACCESSIBILITY_LARGE_POINTER_ICON, (Boolean) newVal ? 1 : 0);
++                return true;
++            });
++        }
++        ListPreference ptrSpeed = findPreference("pointer_speed");
++        if (ptrSpeed != null) {
++            InputManager im = getContext().getSystemService(InputManager.class);
++            int curSpeed = im != null ? im.getPointerSpeed(getContext()) : 0;
++            String closest = "0";
++            if (curSpeed <= -4) closest = "-5";
++            else if (curSpeed <= -1) closest = "-2";
++            else if (curSpeed >= 5) closest = "6";
++            else if (curSpeed >= 2) closest = "3";
++            ptrSpeed.setValue(closest);
++            ptrSpeed.setOnPreferenceChangeListener((pref, newVal) -> {
++                if (im != null) im.setPointerSpeed(getContext(), Integer.parseInt((String) newVal));
++                return true;
++            });
++        }
++
+         mServicesPref = (PreferenceGroup) findPreference(ACCESSIBILITY_SERVICES_KEY);
+         if (mServicesPref != null) {
+             refreshServices(mServicesPref);
+diff --git a/Settings/src/com/android/tv/settings/accessories/AccessoriesFragment.java b/Settings/src/com/android/tv/settings/accessories/AccessoriesFragment.java
+index 6a85b7e..205099d 100644
+--- a/Settings/src/com/android/tv/settings/accessories/AccessoriesFragment.java
++++ b/Settings/src/com/android/tv/settings/accessories/AccessoriesFragment.java
+@@ -44,9 +44,11 @@ import java.util.Set;
+ public class AccessoriesFragment extends SettingsPreferenceFragment {
+     private static final String TAG = "AccessoriesFragment";
+     private static final String KEY_ADD_ACCESSORY = "add_accessory";
++    private static final String KEY_BT_DISCOVERABLE = "bt_discoverable";
+ 
+     private BluetoothAdapter mBtAdapter;
+     private Preference mAddAccessory;
++    private Preference mDiscoverablePref;
+     private final BroadcastReceiver mBCMReceiver = new BroadcastReceiver() {
+         @Override
+         public void onReceive(Context context, Intent intent) {
+@@ -58,6 +60,18 @@ public class AccessoriesFragment extends SettingsPreferenceFragment {
+     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+         setPreferencesFromResource(R.xml.remotes_and_accessories, null);
+         mAddAccessory = findPreference(KEY_ADD_ACCESSORY);
++        mDiscoverablePref = findPreference(KEY_BT_DISCOVERABLE);
++        if (mDiscoverablePref != null) {
++            mDiscoverablePref.setOnPreferenceClickListener(p -> {
++                if (mBtAdapter != null) {
++                    mBtAdapter.setScanMode(BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE, 120);
++                    android.widget.Toast.makeText(getContext(),
++                            R.string.aw_bt_discoverable_active,
++                            android.widget.Toast.LENGTH_LONG).show();
++                }
++                return true;
++            });
++        }
+     }
+ 
+     @Override
+@@ -88,6 +102,9 @@ public class AccessoriesFragment extends SettingsPreferenceFragment {
+         if (mAddAccessory != null) {
+             touchedKeys.add(mAddAccessory.getKey());
+         }
++        if (mDiscoverablePref != null) {
++            touchedKeys.add(mDiscoverablePref.getKey());
++        }
+ 
+         for (final BluetoothDevice device : bondedDevices) {
+             final String deviceAddress = device.getAddress();
+diff --git a/Settings/src/com/android/tv/settings/accessories/BluetoothAccessoryFragment.java b/Settings/src/com/android/tv/settings/accessories/BluetoothAccessoryFragment.java
+index 00ce7d6..39ccbe9 100644
+--- a/Settings/src/com/android/tv/settings/accessories/BluetoothAccessoryFragment.java
++++ b/Settings/src/com/android/tv/settings/accessories/BluetoothAccessoryFragment.java
+@@ -22,7 +22,10 @@ import android.bluetooth.BluetoothDevice;
+ import android.bluetooth.BluetoothGatt;
+ import android.bluetooth.BluetoothGattCallback;
+ import android.bluetooth.BluetoothGattCharacteristic;
++import android.bluetooth.BluetoothA2dp;
+ import android.bluetooth.BluetoothGattService;
++import android.bluetooth.BluetoothHidHost;
++import android.bluetooth.BluetoothProfile;
+ import android.content.BroadcastReceiver;
+ import android.content.Context;
+ import android.content.Intent;
+@@ -65,6 +68,7 @@ public class BluetoothAccessoryFragment extends SettingsPreferenceFragment {
+     private static final UUID GATT_BATTERY_LEVEL_CHARACTERISTIC_UUID =
+             UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb");
+ 
++    private static final String KEY_CONNECT_TOGGLE = "connectToggle";
+     private static final String KEY_CHANGE_NAME = "changeName";
+     private static final String KEY_UNPAIR = "unpair";
+     private static final String KEY_BATTERY = "battery";
+@@ -84,6 +88,7 @@ public class BluetoothAccessoryFragment extends SettingsPreferenceFragment {
+     private String mDeviceName;
+     private @DrawableRes int mDeviceImgId;
+     private boolean mUnpairing;
++    private Preference mConnectTogglePref;
+     private Preference mChangeNamePref;
+     private Preference mUnpairPref;
+     private Preference mBatteryPref;
+@@ -199,6 +204,15 @@ public class BluetoothAccessoryFragment extends SettingsPreferenceFragment {
+         final PreferenceScreen screen = getPreferenceScreen();
+         screen.setTitle(mDeviceName);
+ 
++        mConnectTogglePref = findPreference(KEY_CONNECT_TOGGLE);
++        if (mConnectTogglePref != null) {
++            updateConnectTogglePref();
++            mConnectTogglePref.setOnPreferenceClickListener(p -> {
++                toggleBluetoothConnection();
++                return true;
++            });
++        }
++
+         mChangeNamePref = findPreference(KEY_CHANGE_NAME);
+         ChangeNameFragment.prepareArgs(mChangeNamePref.getExtras(), mDeviceName, mDeviceImgId);
+ 
+@@ -216,6 +230,50 @@ public class BluetoothAccessoryFragment extends SettingsPreferenceFragment {
+         updatePrefsForUnpairing();
+     }
+ 
++    private void updateConnectTogglePref() {
++        if (mConnectTogglePref == null || mDevice == null) return;
++        boolean connected = mDevice.isConnected();
++        mConnectTogglePref.setTitle(connected ? R.string.aw_bt_disconnect : R.string.aw_bt_connect);
++        mConnectTogglePref.setEnabled(!mUnpairing);
++    }
++
++    private void toggleBluetoothConnection() {
++        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
++        if (adapter == null || mDevice == null || getContext() == null) return;
++        final boolean shouldConnect = !mDevice.isConnected();
++        mConnectTogglePref.setTitle(R.string.aw_bt_connecting);
++        mConnectTogglePref.setEnabled(false);
++
++        int[] profiles = new int[] { BluetoothProfile.A2DP, BluetoothProfile.HID_HOST };
++        for (final int profile : profiles) {
++            adapter.getProfileProxy(getContext(), new BluetoothProfile.ServiceListener() {
++                @Override
++                public void onServiceConnected(int p, BluetoothProfile proxy) {
++                    try {
++                        if (p == BluetoothProfile.A2DP && proxy instanceof BluetoothA2dp) {
++                            BluetoothA2dp a2dp = (BluetoothA2dp) proxy;
++                            if (shouldConnect) a2dp.connect(mDevice);
++                            else a2dp.disconnect(mDevice);
++                        } else if (p == BluetoothProfile.HID_HOST && proxy instanceof BluetoothHidHost) {
++                            BluetoothHidHost hid = (BluetoothHidHost) proxy;
++                            if (shouldConnect) hid.connect(mDevice);
++                            else hid.disconnect(mDevice);
++                        }
++                    } catch (Exception e) {
++                        Log.w(TAG, "Profile " + p + " toggle error: " + e.getMessage());
++                    } finally {
++                        adapter.closeProfileProxy(p, proxy);
++                        mHandler.postDelayed(() -> {
++                            if (isAdded()) updateConnectTogglePref();
++                        }, 1500);
++                    }
++                }
++                @Override
++                public void onServiceDisconnected(int p) {}
++            }, profile);
++        }
++    }
++
+     private void updatePrefsForUnpairing() {
+         if (mUnpairing) {
+             mUnpairPref.setTitle(R.string.accessory_unpairing);
+diff --git a/Settings/src/com/android/tv/settings/accessories/BluetoothDevicePairer.java b/Settings/src/com/android/tv/settings/accessories/BluetoothDevicePairer.java
+index d8b6cc8..1a8d10a 100644
+--- a/Settings/src/com/android/tv/settings/accessories/BluetoothDevicePairer.java
++++ b/Settings/src/com/android/tv/settings/accessories/BluetoothDevicePairer.java
+@@ -301,6 +301,8 @@ public class BluetoothDevicePairer {
+         // Input is supported by all devices.
+         mInputDeviceCriteria = new InputDeviceCriteria();
+         mBluetoothDeviceCriteria.add(mInputDeviceCriteria);
++        // Allow pairing any Bluetooth device class (phones, laptops, etc.)
++        mBluetoothDeviceCriteria.add(new BluetoothDeviceCriteria());
+ 
+         // Add Bluetooth a2dp on if the service is running and the
+         // setting profile_supported_a2dp is set to true.
+diff --git a/Settings/src/com/android/tv/settings/connectivity/NetworkFragment.java b/Settings/src/com/android/tv/settings/connectivity/NetworkFragment.java
+index be5bf8a..c452b39 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/NetworkFragment.java
++++ b/Settings/src/com/android/tv/settings/connectivity/NetworkFragment.java
+@@ -34,6 +34,10 @@ import android.os.SystemClock;
+ import android.provider.Settings;
+ 
+ import androidx.annotation.Keep;
++import android.app.AlertDialog;
++import android.text.TextUtils;
++import android.widget.EditText;
++import androidx.preference.ListPreference;
+ import androidx.preference.Preference;
+ import androidx.preference.PreferenceCategory;
+ import androidx.preference.PreferenceManager;
+@@ -101,6 +105,74 @@ public class NetworkFragment extends SettingsPreferenceFragment implements
+     };
+     private boolean mIsWifiHardwarePresent;
+ 
++    private void setupPrivateDnsPref() {
++        ListPreference dnsPref = findPreference("aw_private_dns");
++        if (dnsPref == null) return;
++        refreshPrivateDnsPref(dnsPref);
++        dnsPref.setOnPreferenceChangeListener((p, newVal) -> {
++            String sel = (String) newVal;
++            if ("off".equals(sel) || "opportunistic".equals(sel)) {
++                Settings.Global.putString(getContext().getContentResolver(),
++                        Settings.Global.PRIVATE_DNS_MODE, sel);
++                dnsPref.setValue(sel);
++                dnsPref.setSummary(dnsPref.getEntry());
++                return true;
++            } else if ("custom".equals(sel)) {
++                EditText input = new EditText(getContext());
++                input.setHint(R.string.aw_private_dns_custom_hint);
++                String curHost = Settings.Global.getString(getContext().getContentResolver(),
++                        Settings.Global.PRIVATE_DNS_SPECIFIER);
++                if (!TextUtils.isEmpty(curHost)) input.setText(curHost);
++                new AlertDialog.Builder(getContext())
++                        .setTitle(R.string.aw_private_dns_custom_title)
++                        .setView(input)
++                        .setPositiveButton(android.R.string.ok, (d, w) -> {
++                            String host = input.getText().toString().trim();
++                            if (!TextUtils.isEmpty(host)) {
++                                Settings.Global.putString(getContext().getContentResolver(),
++                                        Settings.Global.PRIVATE_DNS_SPECIFIER, host);
++                                Settings.Global.putString(getContext().getContentResolver(),
++                                        Settings.Global.PRIVATE_DNS_MODE, "hostname");
++                                refreshPrivateDnsPref(dnsPref);
++                            }
++                        })
++                        .setNegativeButton(android.R.string.cancel, null)
++                        .show();
++                return false;
++            } else {
++                Settings.Global.putString(getContext().getContentResolver(),
++                        Settings.Global.PRIVATE_DNS_SPECIFIER, sel);
++                Settings.Global.putString(getContext().getContentResolver(),
++                        Settings.Global.PRIVATE_DNS_MODE, "hostname");
++                dnsPref.setValue(sel);
++                dnsPref.setSummary(dnsPref.getEntry());
++                return true;
++            }
++        });
++    }
++
++    private void refreshPrivateDnsPref(ListPreference dnsPref) {
++        String mode = Settings.Global.getString(getContext().getContentResolver(),
++                Settings.Global.PRIVATE_DNS_MODE);
++        String host = Settings.Global.getString(getContext().getContentResolver(),
++                Settings.Global.PRIVATE_DNS_SPECIFIER);
++        if ("off".equals(mode)) {
++            dnsPref.setValue("off");
++            dnsPref.setSummary(dnsPref.getEntry());
++        } else if ("hostname".equals(mode) && !TextUtils.isEmpty(host)) {
++            if ("dns.adguard-dns.com".equals(host) || "1dot1dot1dot1.cloudflare-dns.com".equals(host)) {
++                dnsPref.setValue(host);
++                dnsPref.setSummary(dnsPref.getEntry());
++            } else {
++                dnsPref.setValue("custom");
++                dnsPref.setSummary(host);
++            }
++        } else {
++            dnsPref.setValue("opportunistic");
++            dnsPref.setSummary(dnsPref.getEntry());
++        }
++    }
++
+     public static NetworkFragment newInstance() {
+         return new NetworkFragment();
+     }
+@@ -154,6 +226,7 @@ public class NetworkFragment extends SettingsPreferenceFragment implements
+         mEthernetDhcpPref = findPreference(KEY_ETHERNET_DHCP);
+         mEthernetDhcpPref.setIntent(EditIpSettingsActivity.createIntent(getContext(),
+                 WifiConfiguration.INVALID_NETWORK_ID));
++        setupPrivateDnsPref();
+ 
+         if (!mIsWifiHardwarePresent) {
+             mEnableWifiPref.setVisible(false);
+diff --git a/Settings/src/com/android/tv/settings/device/apps/AppsFragment.java b/Settings/src/com/android/tv/settings/device/apps/AppsFragment.java
+index b68c471..fb76350 100644
+--- a/Settings/src/com/android/tv/settings/device/apps/AppsFragment.java
++++ b/Settings/src/com/android/tv/settings/device/apps/AppsFragment.java
+@@ -26,7 +26,16 @@ import android.os.Bundle;
+ import android.text.TextUtils;
+ 
+ import androidx.annotation.Keep;
++import android.content.Intent;
++import android.content.pm.PackageManager;
++import android.content.pm.ResolveInfo;
++import android.provider.Settings;
++import androidx.preference.ListPreference;
+ import androidx.preference.Preference;
++import com.android.tv.settings.device.displaysound.AllwinnerHardwareExtrasController;
++import java.util.Collections;
++import java.util.LinkedHashMap;
++import java.util.Map;
+ 
+ import com.android.internal.logging.nano.MetricsProto;
+ import com.android.settingslib.core.AbstractPreferenceController;
+@@ -70,6 +79,45 @@ public class AppsFragment extends PreferenceControllerFragment {
+                     return false;
+                 }
+         );
++
++        ListPreference autostartPref = findPreference("aw_autostart_app");
++        if (autostartPref != null) {
++            PackageManager pm = getContext().getPackageManager();
++            Map<String, String> apps = new LinkedHashMap<>();
++            Intent leanback = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
++            Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
++            List<ResolveInfo> resolved = new ArrayList<>();
++            resolved.addAll(pm.queryIntentActivities(leanback, 0));
++            resolved.addAll(pm.queryIntentActivities(launcher, 0));
++            Collections.sort(resolved, (a, b) -> String.valueOf(a.loadLabel(pm))
++                    .compareToIgnoreCase(String.valueOf(b.loadLabel(pm))));
++            for (ResolveInfo ri : resolved) {
++                String pkg = ri.activityInfo.packageName;
++                if (!apps.containsKey(pkg) && !pkg.equals(getContext().getPackageName())) {
++                    apps.put(pkg, String.valueOf(ri.loadLabel(pm)));
++                }
++            }
++            String[] entries = new String[apps.size() + 1];
++            String[] values = new String[apps.size() + 1];
++            entries[0] = getString(R.string.aw_autostart_none);
++            values[0] = "";
++            int idx = 1;
++            for (Map.Entry<String, String> e : apps.entrySet()) {
++                entries[idx] = e.getValue();
++                values[idx] = e.getKey();
++                idx++;
++            }
++            autostartPref.setEntries(entries);
++            autostartPref.setEntryValues(values);
++            String saved = Settings.Global.getString(getContext().getContentResolver(),
++                    AllwinnerHardwareExtrasController.SETTINGS_KEY_AUTOSTART_PKG);
++            autostartPref.setValue(saved != null ? saved : "");
++            autostartPref.setOnPreferenceChangeListener((p, v) -> {
++                Settings.Global.putString(getContext().getContentResolver(),
++                        AllwinnerHardwareExtrasController.SETTINGS_KEY_AUTOSTART_PKG, (String) v);
++                return true;
++            });
++        }
+     }
+ 
+     @Override
+diff --git a/Settings/src/com/android/tv/settings/device/display/daydream/EnergySaverFragment.java b/Settings/src/com/android/tv/settings/device/display/daydream/EnergySaverFragment.java
+index fda5de6..82859bf 100644
+--- a/Settings/src/com/android/tv/settings/device/display/daydream/EnergySaverFragment.java
++++ b/Settings/src/com/android/tv/settings/device/display/daydream/EnergySaverFragment.java
+@@ -33,7 +33,10 @@ import androidx.preference.SwitchPreference;
+ 
+ import com.android.internal.logging.nano.MetricsProto;
+ import com.android.tv.settings.R;
++import android.content.Intent;
+ import com.android.tv.settings.SettingsPreferenceFragment;
++import com.android.tv.settings.device.displaysound.AllwinnerHardwareExtrasController;
++import com.android.tv.settings.device.displaysound.AllwinnerThermalMonitorService;
+ 
+ /**
+  * The energy saver screen in TV settings.
+@@ -75,6 +78,44 @@ public class EnergySaverFragment extends SettingsPreferenceFragment implements
+                     logEntrySelected(TvSettingsEnums.SYSTEM_ENERGYSAVER_START_DELAY);
+                     return false;
+                 });
++
++        SwitchPreference ledPref = findPreference("aw_front_led");
++        if (ledPref != null) {
++            if (AllwinnerHardwareExtrasController.isFrontLedSupported()) {
++                ledPref.setChecked(AllwinnerHardwareExtrasController.isFrontLedEnabled(getContext()));
++                ledPref.setOnPreferenceChangeListener((p, v) -> {
++                    AllwinnerHardwareExtrasController.setFrontLedEnabled(getContext(), (Boolean) v, true);
++                    return true;
++                });
++            } else {
++                ledPref.setVisible(false);
++            }
++        }
++
++        ListPreference cpuPref = findPreference("aw_cpu_profile");
++        if (cpuPref != null) {
++            cpuPref.setValue(AllwinnerHardwareExtrasController.getCpuProfile(getContext()));
++            cpuPref.setOnPreferenceChangeListener((p, v) -> {
++                AllwinnerHardwareExtrasController.applyCpuProfile(getContext(), (String) v, true);
++                return true;
++            });
++        }
++
++        SwitchPreference thermalPref = findPreference("aw_thermal_protect");
++        if (thermalPref != null) {
++            thermalPref.setChecked(AllwinnerHardwareExtrasController.isThermalProtectionEnabled(getContext()));
++            thermalPref.setOnPreferenceChangeListener((p, v) -> {
++                boolean enabled = (Boolean) v;
++                AllwinnerHardwareExtrasController.setThermalProtectionEnabled(getContext(), enabled);
++                Intent svc = new Intent(getContext(), AllwinnerThermalMonitorService.class);
++                if (enabled) {
++                    getContext().startService(svc);
++                } else {
++                    getContext().stopService(svc);
++                }
++                return true;
++            });
++        }
+     }
+ 
+     private boolean showStandbyTimeout() {
+diff --git a/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerAudioController.java b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerAudioController.java
+new file mode 100644
+index 0000000..41ccdcd
+--- /dev/null
++++ b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerAudioController.java
+@@ -0,0 +1,62 @@
++package com.android.tv.settings.device.displaysound;
++
++import android.content.Context;
++import android.media.AudioManager;
++import android.os.SystemProperties;
++import android.provider.Settings;
++import android.text.TextUtils;
++import android.util.Log;
++
++/**
++ * Controls Allwinner H616 audio routing & HDMI IEC61937 Passthrough via AudioManager.setParameters.
++ * (No SPDIF options, tailored for REDONE RO01.)
++ */
++public final class AllwinnerAudioController {
++    private static final String TAG = "AwAudioCtrl";
++
++    public static final String KEY_OUT_ACTIVE = "audio_devices_out_active";
++    public static final String MODE_DUAL_CODEC_HDMI = "AUDIO_CODEC,AUDIO_HDMI";
++    public static final String MODE_HDMI_PCM = "AUDIO_HDMI";
++    public static final String MODE_HDMI_RAW = "HDMI_RAW";
++    public static final String MODE_CODEC_AV = "AUDIO_CODEC";
++
++    public static final String SETTINGS_KEY_AUDIO_OUT = "aw_audio_output_active";
++
++    private final Context mContext;
++    private final AudioManager mAudioManager;
++
++    public AllwinnerAudioController(Context context) {
++        mContext = context.getApplicationContext();
++        mAudioManager = mContext.getSystemService(AudioManager.class);
++    }
++
++    public String getActiveOutputMode() {
++        String persisted = Settings.Global.getString(
++                mContext.getContentResolver(), SETTINGS_KEY_AUDIO_OUT);
++        if (!TextUtils.isEmpty(persisted)) {
++            return persisted;
++        }
++        String prop = SystemProperties.get("vendor.audio.output.active", MODE_DUAL_CODEC_HDMI);
++        return TextUtils.isEmpty(prop) ? MODE_DUAL_CODEC_HDMI : prop;
++    }
++
++    public void setActiveOutputMode(String mode, boolean persist) {
++        if (TextUtils.isEmpty(mode) || mAudioManager == null) return;
++        Log.i(TAG, "Applying Allwinner audio output mode: " + mode);
++        boolean isRaw = MODE_HDMI_RAW.equals(mode);
++        mAudioManager.setParameters("raw_data_output=" + (isRaw ? "1" : "0"));
++        mAudioManager.setParameters(KEY_OUT_ACTIVE + "=" + mode);
++        if (persist) {
++            Settings.Global.putString(
++                    mContext.getContentResolver(), SETTINGS_KEY_AUDIO_OUT, mode);
++        }
++    }
++
++    public void restoreOnBoot() {
++        String saved = Settings.Global.getString(
++                mContext.getContentResolver(), SETTINGS_KEY_AUDIO_OUT);
++        if (!TextUtils.isEmpty(saved)) {
++            setActiveOutputMode(saved, false);
++        }
++    }
++}
+diff --git a/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerBootReceiver.java b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerBootReceiver.java
+new file mode 100644
+index 0000000..b026614
+--- /dev/null
++++ b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerBootReceiver.java
+@@ -0,0 +1,55 @@
++package com.android.tv.settings.device.displaysound;
++
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.provider.Settings;
++import android.text.TextUtils;
++import android.util.Log;
++
++public class AllwinnerBootReceiver extends BroadcastReceiver {
++    private static final String TAG = "AwBootReceiver";
++
++    @Override
++    public void onReceive(Context context, Intent intent) {
++        if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
++            return;
++        }
++        Log.i(TAG, "Restoring Allwinner H616 settings on BOOT_COMPLETED");
++        if (Settings.Global.getInt(context.getContentResolver(), "ro01_first_boot_init", 0) == 0) {
++            Settings.Secure.putInt(context.getContentResolver(),
++                    Settings.Secure.SHOW_IME_WITH_HARD_KEYBOARD, 1);
++            AllwinnerUiTweaksHelper.setDisplayDensity(213);
++            Settings.Global.putInt(context.getContentResolver(), "ro01_first_boot_init", 1);
++            Log.i(TAG, "Applied RO01 first-boot defaults (show_ime_with_hard_keyboard=1, 213 dpi)");
++        }
++        new AllwinnerAudioController(context).restoreOnBoot();
++        AllwinnerHardwareExtrasController.restoreOnBoot(context);
++
++        if (AllwinnerHardwareExtrasController.isThermalProtectionEnabled(context)) {
++            try {
++                context.startService(new Intent(context, AllwinnerThermalMonitorService.class));
++            } catch (Exception e) {
++                Log.w(TAG, "Could not start thermal monitor: " + e.getMessage());
++            }
++        }
++
++        String pkg = Settings.Global.getString(
++                context.getContentResolver(),
++                AllwinnerHardwareExtrasController.SETTINGS_KEY_AUTOSTART_PKG);
++        if (!TextUtils.isEmpty(pkg)) {
++            Intent launch = context.getPackageManager().getLeanbackLaunchIntentForPackage(pkg);
++            if (launch == null) {
++                launch = context.getPackageManager().getLaunchIntentForPackage(pkg);
++            }
++            if (launch != null) {
++                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++                try {
++                    context.startActivity(launch);
++                } catch (Exception e) {
++                    Log.w(TAG, "Autostart failed for " + pkg + ": " + e.getMessage());
++                }
++            }
++        }
++    }
++}
+diff --git a/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerDisplayConfigClient.java b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerDisplayConfigClient.java
+new file mode 100644
+index 0000000..093fa7b
+--- /dev/null
++++ b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerDisplayConfigClient.java
+@@ -0,0 +1,257 @@
++package com.android.tv.settings.device.displaysound;
++
++import android.os.HwBinder;
++import android.os.HwBlob;
++import android.os.HwParcel;
++import android.os.IHwBinder;
++import android.os.RemoteException;
++import android.util.Log;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.List;
++
++/**
++ * Self-contained HwBinder client for vendor.display.config@1.0::IDisplayConfig/default
++ * on Allwinner H616 (sun50iw9p1).
++ */
++public final class AllwinnerDisplayConfigClient {
++    private static final String TAG = "AwDisplayConfig";
++    private static final String INTERFACE_DESCRIPTOR =
++            "vendor.display.config@1.0::IDisplayConfig";
++    private static final String SERVICE_INSTANCE = "default";
++
++    public static final int DISPLAY_HDMI = 0;
++
++    private static final int TX_GET_ACTIVE_MODE = 4;
++    private static final int TX_SET_ACTIVE_MODE = 5;
++    private static final int TX_GET_SUPPORTED_MODES = 6;
++    private static final int TX_GET_SUPPORTED_PIXEL_FORMATS = 10;
++    private static final int TX_GET_PIXEL_FORMAT = 11;
++    private static final int TX_SET_PIXEL_FORMAT = 12;
++    private static final int TX_GET_DATASPACE_MODE = 14;
++    private static final int TX_SET_DATASPACE_MODE = 15;
++    private static final int TX_SET_SCREEN_MARGIN = 18;
++    private static final int TX_GET_SCREEN_MARGIN = 19;
++    private static final int TX_GET_HDMI_NATIVE_MODE = 29;
++
++    public static final int DATASPACE_AUTO = 0;
++    public static final int DATASPACE_HDR = 1;
++    public static final int DATASPACE_WCG = 2;
++    public static final int DATASPACE_SDR = 3;
++
++    public static final int PIXEL_FORMAT_AUTO = 0;
++    public static final int PIXEL_FORMAT_YUV422_12BIT = 1;
++    public static final int PIXEL_FORMAT_YUV420_10BIT = 2;
++    public static final int PIXEL_FORMAT_YUV444_8BIT = 3;
++    public static final int PIXEL_FORMAT_RGB888_8BIT = 4;
++
++    private final IHwBinder mRemote;
++
++    private AllwinnerDisplayConfigClient(IHwBinder remote) {
++        mRemote = remote;
++    }
++
++    public static AllwinnerDisplayConfigClient getInstance() {
++        try {
++            IHwBinder binder = HwBinder.getService(INTERFACE_DESCRIPTOR, SERVICE_INSTANCE, true);
++            if (binder != null) {
++                return new AllwinnerDisplayConfigClient(binder);
++            }
++        } catch (Exception e) {
++            Log.w(TAG, "IDisplayConfig HAL unavailable: " + e.getMessage());
++        }
++        return null;
++    }
++
++    public int getActiveMode(int display) {
++        HwParcel req = new HwParcel();
++        HwParcel reply = new HwParcel();
++        try {
++            req.writeInterfaceToken(INTERFACE_DESCRIPTOR);
++            req.writeInt32(display);
++            mRemote.transact(TX_GET_ACTIVE_MODE, req, reply, 0);
++            reply.verifySuccess();
++            req.releaseTemporaryStorage();
++            int err = reply.readInt32();
++            int mode = reply.readInt32();
++            return err == 0 ? mode : -1;
++        } catch (RemoteException e) {
++            Log.e(TAG, "getActiveMode failed", e);
++            return -1;
++        } finally {
++            reply.release();
++        }
++    }
++
++    public int setActiveMode(int display, int mode) {
++        return transactInt2(TX_SET_ACTIVE_MODE, display, mode);
++    }
++
++    public List<Integer> getSupportedModes(int display) {
++        return transactGetIntVector(TX_GET_SUPPORTED_MODES, display);
++    }
++
++    public int getHdmiNativeMode(int display) {
++        return transactInt1(TX_GET_HDMI_NATIVE_MODE, display);
++    }
++
++    public int getDataspaceMode(int display) {
++        return transactInt1(TX_GET_DATASPACE_MODE, display);
++    }
++
++    public int setDataspaceMode(int display, int dataspace) {
++        return transactInt2(TX_SET_DATASPACE_MODE, display, dataspace);
++    }
++
++    public List<Integer> getSupportedPixelFormats(int display) {
++        return transactGetIntVector(TX_GET_SUPPORTED_PIXEL_FORMATS, display);
++    }
++
++    public int getPixelFormat(int display) {
++        return transactInt1(TX_GET_PIXEL_FORMAT, display);
++    }
++
++    public int setPixelFormat(int display, int pixelFormat) {
++        return transactInt2(TX_SET_PIXEL_FORMAT, display, pixelFormat);
++    }
++
++    public int[] getScreenMargin(int display) {
++        HwParcel req = new HwParcel();
++        HwParcel reply = new HwParcel();
++        try {
++            req.writeInterfaceToken(INTERFACE_DESCRIPTOR);
++            req.writeInt32(display);
++            mRemote.transact(TX_GET_SCREEN_MARGIN, req, reply, 0);
++            reply.verifySuccess();
++            req.releaseTemporaryStorage();
++            HwBlob blob = reply.readBuffer(16);
++            return new int[] {
++                blob.getInt32(0),
++                blob.getInt32(4),
++                blob.getInt32(8),
++                blob.getInt32(12)
++            };
++        } catch (RemoteException e) {
++            Log.e(TAG, "getScreenMargin failed", e);
++            return new int[] { 100, 100, 100, 100 };
++        } finally {
++            reply.release();
++        }
++    }
++
++    public int setScreenMargin(int display, int left, int right, int top, int bottom) {
++        HwParcel req = new HwParcel();
++        HwParcel reply = new HwParcel();
++        try {
++            req.writeInterfaceToken(INTERFACE_DESCRIPTOR);
++            req.writeInt32(display);
++            HwBlob blob = new HwBlob(16);
++            blob.putInt32(0, clampMargin(left));
++            blob.putInt32(4, clampMargin(right));
++            blob.putInt32(8, clampMargin(top));
++            blob.putInt32(12, clampMargin(bottom));
++            req.writeBuffer(blob);
++            mRemote.transact(TX_SET_SCREEN_MARGIN, req, reply, 0);
++            reply.verifySuccess();
++            req.releaseTemporaryStorage();
++            return reply.readInt32();
++        } catch (RemoteException e) {
++            Log.e(TAG, "setScreenMargin failed", e);
++            return -1;
++        } finally {
++            reply.release();
++        }
++    }
++
++    private static int clampMargin(int v) {
++        return Math.max(80, Math.min(100, v));
++    }
++
++    private int transactInt1(int tx, int arg0) {
++        HwParcel req = new HwParcel();
++        HwParcel reply = new HwParcel();
++        try {
++            req.writeInterfaceToken(INTERFACE_DESCRIPTOR);
++            req.writeInt32(arg0);
++            mRemote.transact(tx, req, reply, 0);
++            reply.verifySuccess();
++            req.releaseTemporaryStorage();
++            return reply.readInt32();
++        } catch (RemoteException e) {
++            Log.e(TAG, "tx " + tx + " failed", e);
++            return -1;
++        } finally {
++            reply.release();
++        }
++    }
++
++    private int transactInt2(int tx, int arg0, int arg1) {
++        HwParcel req = new HwParcel();
++        HwParcel reply = new HwParcel();
++        try {
++            req.writeInterfaceToken(INTERFACE_DESCRIPTOR);
++            req.writeInt32(arg0);
++            req.writeInt32(arg1);
++            mRemote.transact(tx, req, reply, 0);
++            reply.verifySuccess();
++            req.releaseTemporaryStorage();
++            return reply.readInt32();
++        } catch (RemoteException e) {
++            Log.e(TAG, "tx " + tx + " failed", e);
++            return -1;
++        } finally {
++            reply.release();
++        }
++    }
++
++    private List<Integer> transactGetIntVector(int tx, int arg0) {
++        HwParcel req = new HwParcel();
++        HwParcel reply = new HwParcel();
++        try {
++            req.writeInterfaceToken(INTERFACE_DESCRIPTOR);
++            req.writeInt32(arg0);
++            mRemote.transact(tx, req, reply, 0);
++            reply.verifySuccess();
++            req.releaseTemporaryStorage();
++            ArrayList<Integer> vec = reply.readInt32Vector();
++            return vec != null ? vec : Collections.emptyList();
++        } catch (RemoteException e) {
++            Log.e(TAG, "tx " + tx + " failed", e);
++            return Collections.emptyList();
++        } finally {
++            reply.release();
++        }
++    }
++
++    public static String modeToLabel(int mode) {
++        switch (mode) {
++            case 2:  return "480p 60Hz";
++            case 3:  return "576p 50Hz";
++            case 4:  return "720p 50Hz";
++            case 5:  return "720p 60Hz";
++            case 8:  return "1080p 24Hz";
++            case 9:  return "1080p 50Hz";
++            case 10: return "1080p 60Hz";
++            case 26: return "1080p 25Hz";
++            case 27: return "1080p 30Hz";
++            case 28: return "4K 30Hz (3840x2160)";
++            case 29: return "4K 25Hz (3840x2160)";
++            case 30: return "4K 24Hz (3840x2160)";
++            case 34: return "4K 60Hz (3840x2160)";
++            case 36: return "4K 50Hz (3840x2160)";
++            default: return "HDMI Mode #" + mode;
++        }
++    }
++
++    public static String pixelFormatToLabel(int fmt) {
++        switch (fmt) {
++            case PIXEL_FORMAT_AUTO:         return "Auto";
++            case PIXEL_FORMAT_YUV422_12BIT: return "YUV422 10/12-bit";
++            case PIXEL_FORMAT_YUV420_10BIT: return "YUV420 10-bit";
++            case PIXEL_FORMAT_YUV444_8BIT:  return "YUV444 8-bit";
++            case PIXEL_FORMAT_RGB888_8BIT:  return "RGB888 8-bit";
++            default:                        return "Format #" + fmt;
++        }
++    }
++}
+diff --git a/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerHardwareExtrasController.java b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerHardwareExtrasController.java
+new file mode 100644
+index 0000000..6419139
+--- /dev/null
++++ b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerHardwareExtrasController.java
+@@ -0,0 +1,128 @@
++package com.android.tv.settings.device.displaysound;
++
++import android.content.Context;
++import android.provider.Settings;
++import android.text.TextUtils;
++import android.util.Log;
++
++import java.io.BufferedReader;
++import java.io.File;
++import java.io.FileReader;
++import java.io.FileWriter;
++import java.io.IOException;
++import java.util.Locale;
++
++/**
++ * Hardware extras for REDONE RO01 (Allwinner H616):
++ * - Front blue LED toggle (normal_led / PH5)
++ * - CPU temperature reading (thermal_zone0)
++ * - CPU/GPU performance profile (performance / schedutil / interactive / ondemand)
++ * - Thermal protection preference
++ */
++public final class AllwinnerHardwareExtrasController {
++    private static final String TAG = "AwHwExtras";
++
++    private static final String NORMAL_LED_PATH = "/sys/class/gpio_sw/normal_led/light";
++    private static final String CPU_TEMP_PATH = "/sys/class/thermal/thermal_zone0/temp";
++    private static final String GPU_MIN_FREQ_PATH = "/sys/class/devfreq/gpu/min_freq";
++    private static final String GPU_MAX_FREQ_PATH = "/sys/class/devfreq/gpu/max_freq";
++
++    public static final String SETTINGS_KEY_FRONT_LED = "aw_front_led_enabled";
++    public static final String SETTINGS_KEY_CPU_PROFILE = "aw_cpu_profile";
++    public static final String SETTINGS_KEY_THERMAL_PROTECT = "aw_thermal_protect";
++    public static final String SETTINGS_KEY_AUTOSTART_PKG = "aw_autostart_package";
++
++    public static final String PROFILE_PERFORMANCE = "performance";
++    public static final String PROFILE_BALANCED = "schedutil";
++    public static final String PROFILE_INTERACTIVE = "interactive";
++    public static final String PROFILE_POWERSAVE = "ondemand";
++
++    public static boolean isFrontLedSupported() {
++        File f = new File(NORMAL_LED_PATH);
++        return f.exists() && f.canWrite();
++    }
++
++    public static boolean isFrontLedEnabled(Context ctx) {
++        return Settings.Global.getInt(ctx.getContentResolver(), SETTINGS_KEY_FRONT_LED, 1) != 0;
++    }
++
++    public static boolean setFrontLedEnabled(Context ctx, boolean enabled, boolean persist) {
++        boolean ok = writeSysfs(NORMAL_LED_PATH, enabled ? "1" : "0");
++        if (ok && persist) {
++            Settings.Global.putInt(
++                    ctx.getContentResolver(), SETTINGS_KEY_FRONT_LED, enabled ? 1 : 0);
++        }
++        return ok;
++    }
++
++    public static String getCpuProfile(Context ctx) {
++        String p = Settings.Global.getString(ctx.getContentResolver(), SETTINGS_KEY_CPU_PROFILE);
++        return TextUtils.isEmpty(p) ? PROFILE_PERFORMANCE : p;
++    }
++
++    public static void applyCpuProfile(Context ctx, String profile, boolean persist) {
++        if (TextUtils.isEmpty(profile)) profile = PROFILE_PERFORMANCE;
++        boolean isPerf = PROFILE_PERFORMANCE.equals(profile);
++        String minCpu = isPerf ? "1296000" : "480000";
++        String maxCpu = "1296000";
++        String minGpu = isPerf ? "600000000" : "504000000";
++        String maxGpu = "600000000";
++
++        for (int i = 0; i < 4; i++) {
++            String base = "/sys/devices/system/cpu/cpu" + i + "/cpufreq/";
++            writeSysfs(base + "scaling_governor", profile);
++            writeSysfs(base + "scaling_max_freq", maxCpu);
++            writeSysfs(base + "scaling_min_freq", minCpu);
++        }
++        writeSysfs(GPU_MAX_FREQ_PATH, maxGpu);
++        writeSysfs(GPU_MIN_FREQ_PATH, minGpu);
++
++        if (persist) {
++            Settings.Global.putString(ctx.getContentResolver(), SETTINGS_KEY_CPU_PROFILE, profile);
++        }
++    }
++
++    public static boolean isThermalProtectionEnabled(Context ctx) {
++        return Settings.Global.getInt(ctx.getContentResolver(), SETTINGS_KEY_THERMAL_PROTECT, 1) != 0;
++    }
++
++    public static void setThermalProtectionEnabled(Context ctx, boolean enabled) {
++        Settings.Global.putInt(ctx.getContentResolver(), SETTINGS_KEY_THERMAL_PROTECT, enabled ? 1 : 0);
++    }
++
++    public static int getCpuTempMilliC() {
++        try (BufferedReader br = new BufferedReader(new FileReader(CPU_TEMP_PATH))) {
++            String line = br.readLine();
++            if (line != null) {
++                return Integer.parseInt(line.trim());
++            }
++        } catch (Exception ignored) {
++        }
++        return -1;
++    }
++
++    public static String getCpuTemperatureString() {
++        int mc = getCpuTempMilliC();
++        if (mc < 0) return "N/A";
++        return String.format(Locale.US, "%.1f \u00B0C", mc / 1000.0f);
++    }
++
++    public static void restoreOnBoot(Context ctx) {
++        if (isFrontLedSupported()) {
++            setFrontLedEnabled(ctx, isFrontLedEnabled(ctx), false);
++        }
++        applyCpuProfile(ctx, getCpuProfile(ctx), false);
++    }
++
++    private static boolean writeSysfs(String path, String val) {
++        File f = new File(path);
++        if (!f.exists() || !f.canWrite()) return false;
++        try (FileWriter fw = new FileWriter(f)) {
++            fw.write(val);
++            return true;
++        } catch (IOException e) {
++            Log.w(TAG, "Failed writing " + path + "=" + val + ": " + e.getMessage());
++            return false;
++        }
++    }
++}
+diff --git a/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerScreenMarginFragment.java b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerScreenMarginFragment.java
+new file mode 100644
+index 0000000..c0d58d5
+--- /dev/null
++++ b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerScreenMarginFragment.java
+@@ -0,0 +1,105 @@
++package com.android.tv.settings.device.displaysound;
++
++import android.os.Bundle;
++
++import androidx.annotation.Keep;
++import androidx.preference.ListPreference;
++import androidx.preference.Preference;
++import androidx.preference.PreferenceScreen;
++
++import com.android.tv.settings.R;
++import com.android.tv.settings.SettingsPreferenceFragment;
++
++@Keep
++public class AllwinnerScreenMarginFragment extends SettingsPreferenceFragment {
++    private static final String KEY_WIDTH = "aw_margin_width";
++    private static final String KEY_HEIGHT = "aw_margin_height";
++    private static final String KEY_RESET = "aw_margin_reset";
++
++    private AllwinnerDisplayConfigClient mClient;
++    private ListPreference mWidthPref;
++    private ListPreference mHeightPref;
++
++    @Override
++    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
++        mClient = AllwinnerDisplayConfigClient.getInstance();
++        PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(
++                getPreferenceManager().getContext());
++        screen.setTitle(R.string.aw_screen_margin_title);
++        setPreferenceScreen(screen);
++
++        String[] entries = new String[21];
++        String[] values = new String[21];
++        for (int i = 0; i <= 20; i++) {
++            int pct = 100 - i;
++            entries[i] = pct + "%";
++            values[i] = String.valueOf(pct);
++        }
++
++        mWidthPref = new ListPreference(getPreferenceManager().getContext());
++        mWidthPref.setKey(KEY_WIDTH);
++        mWidthPref.setTitle(R.string.aw_margin_width_title);
++        mWidthPref.setPersistent(false);
++        mWidthPref.setEntries(entries);
++        mWidthPref.setEntryValues(values);
++        mWidthPref.setSummary("%s");
++        mWidthPref.setOnPreferenceChangeListener((p, v) -> {
++            int w = Integer.parseInt((String) v);
++            int h = getCurrentMargin()[2];
++            applyMargin(w, h);
++            return true;
++        });
++        screen.addPreference(mWidthPref);
++
++        mHeightPref = new ListPreference(getPreferenceManager().getContext());
++        mHeightPref.setKey(KEY_HEIGHT);
++        mHeightPref.setTitle(R.string.aw_margin_height_title);
++        mHeightPref.setPersistent(false);
++        mHeightPref.setEntries(entries);
++        mHeightPref.setEntryValues(values);
++        mHeightPref.setSummary("%s");
++        mHeightPref.setOnPreferenceChangeListener((p, v) -> {
++            int w = getCurrentMargin()[0];
++            int h = Integer.parseInt((String) v);
++            applyMargin(w, h);
++            return true;
++        });
++        screen.addPreference(mHeightPref);
++
++        Preference resetPref = new Preference(getPreferenceManager().getContext());
++        resetPref.setKey(KEY_RESET);
++        resetPref.setTitle(R.string.aw_margin_reset_title);
++        resetPref.setSummary("100% x 100%");
++        resetPref.setOnPreferenceClickListener(p -> {
++            applyMargin(100, 100);
++            refresh();
++            return true;
++        });
++        screen.addPreference(resetPref);
++
++        refresh();
++    }
++
++    private int[] getCurrentMargin() {
++        if (mClient == null) return new int[] { 100, 100, 100, 100 };
++        return mClient.getScreenMargin(AllwinnerDisplayConfigClient.DISPLAY_HDMI);
++    }
++
++    private void applyMargin(int width, int height) {
++        if (mClient != null) {
++            mClient.setScreenMargin(AllwinnerDisplayConfigClient.DISPLAY_HDMI,
++                    width, width, height, height);
++        }
++    }
++
++    private void refresh() {
++        int[] m = getCurrentMargin();
++        mWidthPref.setValue(String.valueOf(Math.max(80, Math.min(100, m[0]))));
++        mHeightPref.setValue(String.valueOf(Math.max(80, Math.min(100, m[2]))));
++    }
++
++    @Override
++    public int getMetricsCategory() {
++        return 0;
++    }
++}
+diff --git a/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerThermalMonitorService.java b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerThermalMonitorService.java
+new file mode 100644
+index 0000000..4a8e5f6
+--- /dev/null
++++ b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerThermalMonitorService.java
+@@ -0,0 +1,114 @@
++package com.android.tv.settings.device.displaysound;
++
++import android.app.Service;
++import android.content.Intent;
++import android.os.Handler;
++import android.os.HandlerThread;
++import android.os.IBinder;
++import android.os.Looper;
++import android.os.PowerManager;
++import android.util.Log;
++import android.widget.Toast;
++
++import com.android.tv.settings.R;
++
++/**
++ * Lightweight thermal watchdog for REDONE RO01 (Allwinner H616):
++ * - Polls thermal_zone0 every 30s.
++ * - >= 85 C: warns user and drops CPU profile to ondemand (without overwriting saved preference).
++ * - >= 95 C for 2 consecutive checks: triggers safe shutdown before kernel 115 C hard cut.
++ */
++public class AllwinnerThermalMonitorService extends Service {
++    private static final String TAG = "AwThermalMon";
++    private static final long POLL_INTERVAL_MS = 30_000L;
++    private static final int WARN_TEMP_MC = 85_000;
++    private static final int SHUTDOWN_TEMP_MC = 95_000;
++
++    private HandlerThread mThread;
++    private Handler mBgHandler;
++    private Handler mMainHandler;
++    private boolean mThrottled = false;
++    private int mCriticalCount = 0;
++
++    private final Runnable mPollTask = new Runnable() {
++        @Override
++        public void run() {
++            if (!AllwinnerHardwareExtrasController.isThermalProtectionEnabled(
++                    AllwinnerThermalMonitorService.this)) {
++                stopSelf();
++                return;
++            }
++            int tempMc = AllwinnerHardwareExtrasController.getCpuTempMilliC();
++            if (tempMc >= SHUTDOWN_TEMP_MC) {
++                mCriticalCount++;
++                Log.e(TAG, "CRITICAL CPU temp: " + (tempMc / 1000.0f) + " C (count=" + mCriticalCount + ")");
++                showToast(getString(R.string.aw_thermal_critical_toast, tempMc / 1000));
++                if (mCriticalCount >= 2) {
++                    PowerManager pm = getSystemService(PowerManager.class);
++                    if (pm != null) {
++                        pm.shutdown(false, "thermal_overheat", false);
++                    }
++                    return;
++                }
++            } else {
++                mCriticalCount = 0;
++                if (tempMc >= WARN_TEMP_MC) {
++                    if (!mThrottled) {
++                        mThrottled = true;
++                        Log.w(TAG, "High CPU temp: " + (tempMc / 1000.0f) + " C -> throttling to ondemand");
++                        AllwinnerHardwareExtrasController.applyCpuProfile(
++                                AllwinnerThermalMonitorService.this,
++                                AllwinnerHardwareExtrasController.PROFILE_POWERSAVE,
++                                false);
++                    }
++                    showToast(getString(R.string.aw_thermal_warn_toast, tempMc / 1000));
++                } else if (mThrottled && tempMc > 0 && tempMc <= 72_000) {
++                    mThrottled = false;
++                    AllwinnerHardwareExtrasController.applyCpuProfile(
++                            AllwinnerThermalMonitorService.this,
++                            AllwinnerHardwareExtrasController.getCpuProfile(
++                                    AllwinnerThermalMonitorService.this),
++                            false);
++                }
++            }
++            if (mBgHandler != null) {
++                mBgHandler.postDelayed(this, POLL_INTERVAL_MS);
++            }
++        }
++    };
++
++    private void showToast(final String msg) {
++        if (mMainHandler != null) {
++            mMainHandler.post(() -> Toast.makeText(
++                    AllwinnerThermalMonitorService.this, msg, Toast.LENGTH_LONG).show());
++        }
++    }
++
++    @Override
++    public void onCreate() {
++        super.onCreate();
++        mMainHandler = new Handler(Looper.getMainLooper());
++        mThread = new HandlerThread("AwThermalMonitor");
++        mThread.start();
++        mBgHandler = new Handler(mThread.getLooper());
++    }
++
++    @Override
++    public int onStartCommand(Intent intent, int flags, int startId) {
++        mBgHandler.removeCallbacks(mPollTask);
++        mBgHandler.postDelayed(mPollTask, POLL_INTERVAL_MS);
++        return START_STICKY;
++    }
++
++    @Override
++    public void onDestroy() {
++        if (mBgHandler != null) mBgHandler.removeCallbacksAndMessages(null);
++        if (mThread != null) mThread.quitSafely();
++        super.onDestroy();
++    }
++
++    @Override
++    public IBinder onBind(Intent intent) {
++        return null;
++    }
++}
+diff --git a/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerUiTweaksHelper.java b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerUiTweaksHelper.java
+new file mode 100644
+index 0000000..5f084f7
+--- /dev/null
++++ b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerUiTweaksHelper.java
+@@ -0,0 +1,147 @@
++package com.android.tv.settings.device.displaysound;
++
++import android.app.ActivityManager;
++import android.content.Context;
++import android.content.om.IOverlayManager;
++import android.content.om.OverlayInfo;
++import android.content.res.Configuration;
++import android.os.RemoteException;
++import android.os.ServiceManager;
++import android.os.UserHandle;
++import android.provider.Settings;
++import android.text.TextUtils;
++import android.util.DisplayMetrics;
++import android.util.Log;
++import android.view.Display;
++import android.view.IWindowManager;
++import android.view.WindowManagerGlobal;
++
++import java.util.List;
++
++/**
++ * UI & Typography tweaks for TvSettings (zero su required, runs as uid=system).
++ */
++public final class AllwinnerUiTweaksHelper {
++    private static final String TAG = "AwUiTweaks";
++    public static final String FONT_CATEGORY = "android.theme.customization.font";
++
++    public static void setGlobalAnimationScale(float scale) {
++        try {
++            IWindowManager wm = WindowManagerGlobal.getWindowManagerService();
++            wm.setAnimationScale(0, scale);
++            wm.setAnimationScale(1, scale);
++            wm.setAnimationScale(2, scale);
++        } catch (RemoteException e) {
++            Log.e(TAG, "setGlobalAnimationScale failed", e);
++        }
++    }
++
++    public static float getGlobalAnimationScale() {
++        try {
++            return WindowManagerGlobal.getWindowManagerService().getAnimationScale(0);
++        } catch (RemoteException e) {
++            return 1.0f;
++        }
++    }
++
++    public static void setDisplayDensity(int dpi) {
++        try {
++            IWindowManager wm = WindowManagerGlobal.getWindowManagerService();
++            if (dpi <= 0) {
++                wm.clearForcedDisplayDensityForUser(Display.DEFAULT_DISPLAY, UserHandle.USER_CURRENT);
++            } else {
++                wm.setForcedDisplayDensityForUser(Display.DEFAULT_DISPLAY, dpi, UserHandle.USER_CURRENT);
++            }
++        } catch (RemoteException e) {
++            Log.e(TAG, "setDisplayDensity failed", e);
++        }
++    }
++
++    public static int getCurrentDisplayDensity(Context ctx) {
++        DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
++        return dm.densityDpi;
++    }
++
++    public static float getFontScale(Context ctx) {
++        return Settings.System.getFloat(ctx.getContentResolver(), Settings.System.FONT_SCALE, 1.0f);
++    }
++
++    public static void setFontScale(Context ctx, float scale) {
++        Settings.System.putFloat(ctx.getContentResolver(), Settings.System.FONT_SCALE, scale);
++        try {
++            Configuration cfg = ActivityManager.getService().getConfiguration();
++            cfg.fontScale = scale;
++            ActivityManager.getService().updatePersistentConfiguration(cfg);
++        } catch (RemoteException e) {
++            Log.e(TAG, "setFontScale failed", e);
++        }
++    }
++
++    public static String getScreenRotation(Context ctx) {
++        int auto = Settings.System.getInt(ctx.getContentResolver(),
++                Settings.System.ACCELEROMETER_ROTATION, 0);
++        if (auto != 0) return "auto";
++        int rot = Settings.System.getInt(ctx.getContentResolver(),
++                Settings.System.USER_ROTATION, 0);
++        return String.valueOf(rot);
++    }
++
++    public static void setScreenRotation(Context ctx, String value) {
++        if ("auto".equals(value)) {
++            Settings.System.putInt(ctx.getContentResolver(),
++                    Settings.System.ACCELEROMETER_ROTATION, 1);
++        } else {
++            Settings.System.putInt(ctx.getContentResolver(),
++                    Settings.System.ACCELEROMETER_ROTATION, 0);
++            int rot = 0;
++            try {
++                rot = Integer.parseInt(value);
++            } catch (NumberFormatException ignored) {
++            }
++            Settings.System.putInt(ctx.getContentResolver(),
++                    Settings.System.USER_ROTATION, rot);
++        }
++    }
++
++    public static String getActiveFontOverlay() {
++        try {
++            IOverlayManager om = IOverlayManager.Stub.asInterface(
++                    ServiceManager.getService(Context.OVERLAY_SERVICE));
++            if (om == null) return "";
++            List<OverlayInfo> list = om.getOverlayInfosForTarget("android", UserHandle.myUserId());
++            if (list != null) {
++                for (OverlayInfo info : list) {
++                    if (FONT_CATEGORY.equals(info.category) && info.isEnabled()) {
++                        return info.packageName;
++                    }
++                }
++            }
++        } catch (Exception e) {
++            Log.e(TAG, "getActiveFontOverlay failed", e);
++        }
++        return "";
++    }
++
++    public static void setActiveFontOverlay(String pkg) {
++        try {
++            IOverlayManager om = IOverlayManager.Stub.asInterface(
++                    ServiceManager.getService(Context.OVERLAY_SERVICE));
++            if (om == null) return;
++            int userId = UserHandle.myUserId();
++            if (TextUtils.isEmpty(pkg)) {
++                List<OverlayInfo> list = om.getOverlayInfosForTarget("android", userId);
++                if (list != null) {
++                    for (OverlayInfo info : list) {
++                        if (FONT_CATEGORY.equals(info.category) && info.isEnabled()) {
++                            om.setEnabled(info.packageName, false, userId);
++                        }
++                    }
++                }
++            } else {
++                om.setEnabledExclusiveInCategory(pkg, userId);
++            }
++        } catch (Exception e) {
++            Log.e(TAG, "setActiveFontOverlay failed for " + pkg, e);
++        }
++    }
++}
+diff --git a/Settings/src/com/android/tv/settings/device/displaysound/DisplaySoundFragment.java b/Settings/src/com/android/tv/settings/device/displaysound/DisplaySoundFragment.java
+index 7708238..6cd081d 100644
+--- a/Settings/src/com/android/tv/settings/device/displaysound/DisplaySoundFragment.java
++++ b/Settings/src/com/android/tv/settings/device/displaysound/DisplaySoundFragment.java
+@@ -1,44 +1,54 @@
+-/*
+- * Copyright (C) 2015 The Android Open Source Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
+- */
+-
+ package com.android.tv.settings.device.displaysound;
+ 
++import android.app.AlertDialog;
+ import android.content.ContentResolver;
+ import android.content.Context;
+ import android.media.AudioManager;
+ import android.os.Bundle;
++import android.os.CountDownTimer;
+ import android.provider.Settings;
+ import android.text.TextUtils;
++import android.widget.Toast;
+ 
+ import androidx.annotation.Keep;
++import androidx.preference.ListPreference;
+ import androidx.preference.Preference;
+ import androidx.preference.TwoStatePreference;
+ 
+ import com.android.tv.settings.R;
+ import com.android.tv.settings.SettingsPreferenceFragment;
+ 
+-/**
+- * The "Display & sound" screen in TV Settings.
+- */
++import java.util.ArrayList;
++import java.util.List;
++
+ @Keep
+ public class DisplaySoundFragment extends SettingsPreferenceFragment {
+ 
+     static final String KEY_SOUND_EFFECTS = "sound_effects";
++    private static final String KEY_HDMI_RES = "aw_hdmi_resolution";
++    private static final String KEY_SCREEN_MARGIN = "aw_screen_margin";
++    private static final String KEY_HDR_MODE = "aw_hdr_mode";
++    private static final String KEY_PIXEL_FORMAT = "aw_pixel_format";
++    private static final String KEY_SYSTEM_FONT = "aw_system_font";
++    private static final String KEY_FONT_SCALE = "aw_font_scale";
++    private static final String KEY_DISPLAY_DENSITY = "aw_display_density";
++    private static final String KEY_SCREEN_ROTATION = "aw_screen_rotation";
++    private static final String KEY_ANIMATION_SCALE = "aw_animation_scale";
++    private static final String KEY_AUDIO_OUTPUT = "aw_audio_output_mode";
+ 
+     private AudioManager mAudioManager;
++    private AllwinnerDisplayConfigClient mDisplayClient;
++    private AllwinnerAudioController mAudioController;
++
++    private ListPreference mResPref;
++    private ListPreference mHdrPref;
++    private ListPreference mPixPref;
++    private ListPreference mFontPref;
++    private ListPreference mFontScalePref;
++    private ListPreference mDensityPref;
++    private ListPreference mRotationPref;
++    private ListPreference mAnimPref;
++    private ListPreference mAudioOutPref;
+ 
+     public static DisplaySoundFragment newInstance() {
+         return new DisplaySoundFragment();
+@@ -52,6 +62,7 @@ public class DisplaySoundFragment extends SettingsPreferenceFragment {
+     @Override
+     public void onAttach(Context context) {
+         mAudioManager = context.getSystemService(AudioManager.class);
++        mAudioController = new AllwinnerAudioController(context);
+         super.onAttach(context);
+     }
+ 
+@@ -61,6 +72,247 @@ public class DisplaySoundFragment extends SettingsPreferenceFragment {
+ 
+         final TwoStatePreference soundPref = findPreference(KEY_SOUND_EFFECTS);
+         soundPref.setChecked(getSoundEffectsEnabled());
++
++        mDisplayClient = AllwinnerDisplayConfigClient.getInstance();
++        mResPref = findPreference(KEY_HDMI_RES);
++        mHdrPref = findPreference(KEY_HDR_MODE);
++        mPixPref = findPreference(KEY_PIXEL_FORMAT);
++        Preference marginPref = findPreference(KEY_SCREEN_MARGIN);
++
++        if (mDisplayClient == null) {
++            if (mResPref != null) mResPref.setVisible(false);
++            if (mHdrPref != null) mHdrPref.setVisible(false);
++            if (mPixPref != null) mPixPref.setVisible(false);
++            if (marginPref != null) marginPref.setVisible(false);
++        } else {
++            setupDisplayPrefs();
++        }
++
++        setupAppearancePrefs();
++        setupAudioOutputPref();
++    }
++
++    @Override
++    public void onResume() {
++        super.onResume();
++        if (mDisplayClient != null) {
++            refreshDisplayPrefs();
++        }
++    }
++
++    private void setupDisplayPrefs() {
++        mResPref.setOnPreferenceChangeListener((pref, newVal) -> {
++            int newMode = Integer.parseInt((String) newVal);
++            int oldMode = mDisplayClient.getActiveMode(AllwinnerDisplayConfigClient.DISPLAY_HDMI);
++            if (oldMode == newMode || newMode < 0) return false;
++            if (mDisplayClient.setActiveMode(AllwinnerDisplayConfigClient.DISPLAY_HDMI, newMode) == 0) {
++                showRevertDialog(() -> {
++                    mDisplayClient.setActiveMode(AllwinnerDisplayConfigClient.DISPLAY_HDMI, oldMode);
++                    refreshDisplayPrefs();
++                }, this::refreshDisplayPrefs);
++            }
++            return false;
++        });
++
++        mHdrPref.setOnPreferenceChangeListener((pref, newVal) -> {
++            int newDs = Integer.parseInt((String) newVal);
++            int oldDs = mDisplayClient.getDataspaceMode(AllwinnerDisplayConfigClient.DISPLAY_HDMI);
++            if (oldDs == newDs) return false;
++            int rc = mDisplayClient.setDataspaceMode(AllwinnerDisplayConfigClient.DISPLAY_HDMI, newDs);
++            if (rc != 0) {
++                Toast.makeText(getContext(), R.string.aw_hdr_unsupported, Toast.LENGTH_SHORT).show();
++                refreshDisplayPrefs();
++                return false;
++            }
++            showRevertDialog(() -> {
++                mDisplayClient.setDataspaceMode(AllwinnerDisplayConfigClient.DISPLAY_HDMI, oldDs);
++                refreshDisplayPrefs();
++            }, this::refreshDisplayPrefs);
++            return false;
++        });
++
++        mPixPref.setOnPreferenceChangeListener((pref, newVal) -> {
++            int newFmt = Integer.parseInt((String) newVal);
++            int oldFmt = mDisplayClient.getPixelFormat(AllwinnerDisplayConfigClient.DISPLAY_HDMI);
++            if (oldFmt == newFmt) return false;
++            if (mDisplayClient.setPixelFormat(AllwinnerDisplayConfigClient.DISPLAY_HDMI, newFmt) == 0) {
++                showRevertDialog(() -> {
++                    mDisplayClient.setPixelFormat(AllwinnerDisplayConfigClient.DISPLAY_HDMI, oldFmt);
++                    refreshDisplayPrefs();
++                }, this::refreshDisplayPrefs);
++            }
++            return false;
++        });
++
++        refreshDisplayPrefs();
++    }
++
++    private void refreshDisplayPrefs() {
++        int activeMode = mDisplayClient.getActiveMode(AllwinnerDisplayConfigClient.DISPLAY_HDMI);
++        List<Integer> modes = mDisplayClient.getSupportedModes(AllwinnerDisplayConfigClient.DISPLAY_HDMI);
++        List<Integer> validModes = new ArrayList<>();
++        for (int m : modes) {
++            if (!validModes.contains(m)) validModes.add(m);
++        }
++        if (activeMode >= 0 && !validModes.contains(activeMode)) {
++            validModes.add(activeMode);
++        }
++        String[] resEntries = new String[validModes.size()];
++        String[] resValues = new String[validModes.size()];
++        for (int i = 0; i < validModes.size(); i++) {
++            resEntries[i] = AllwinnerDisplayConfigClient.modeToLabel(validModes.get(i));
++            resValues[i] = String.valueOf(validModes.get(i));
++        }
++        mResPref.setEntries(resEntries);
++        mResPref.setEntryValues(resValues);
++        if (activeMode >= 0) {
++            mResPref.setValue(String.valueOf(activeMode));
++        }
++
++        int ds = mDisplayClient.getDataspaceMode(AllwinnerDisplayConfigClient.DISPLAY_HDMI);
++        if (ds != AllwinnerDisplayConfigClient.DATASPACE_HDR
++                && ds != AllwinnerDisplayConfigClient.DATASPACE_SDR) {
++            ds = AllwinnerDisplayConfigClient.DATASPACE_AUTO;
++        }
++        mHdrPref.setValue(String.valueOf(ds));
++
++        // Do NOT call getSupportedPixelFormats(): Allwinner vendor composer@2.2-service
++        // aborts with "_hidl_cb not called" when EDID has no pixel format block.
++        List<Integer> validFmts = new ArrayList<>();
++        validFmts.add(AllwinnerDisplayConfigClient.PIXEL_FORMAT_AUTO);
++        validFmts.add(AllwinnerDisplayConfigClient.PIXEL_FORMAT_YUV422_12BIT);
++        validFmts.add(AllwinnerDisplayConfigClient.PIXEL_FORMAT_YUV420_10BIT);
++        validFmts.add(AllwinnerDisplayConfigClient.PIXEL_FORMAT_YUV444_8BIT);
++        validFmts.add(AllwinnerDisplayConfigClient.PIXEL_FORMAT_RGB888_8BIT);
++        int curFmt = mDisplayClient.getPixelFormat(AllwinnerDisplayConfigClient.DISPLAY_HDMI);
++        if (curFmt >= 0 && !validFmts.contains(curFmt)) {
++            validFmts.add(curFmt);
++        }
++        String[] pixEntries = new String[validFmts.size()];
++        String[] pixValues = new String[validFmts.size()];
++        for (int i = 0; i < validFmts.size(); i++) {
++            pixEntries[i] = AllwinnerDisplayConfigClient.pixelFormatToLabel(validFmts.get(i));
++            pixValues[i] = String.valueOf(validFmts.get(i));
++        }
++        mPixPref.setEntries(pixEntries);
++        mPixPref.setEntryValues(pixValues);
++        if (curFmt >= 0) {
++            mPixPref.setValue(String.valueOf(curFmt));
++        }
++    }
++
++    private void showRevertDialog(final Runnable revertAction, final Runnable keepAction) {
++        if (getContext() == null) return;
++        final boolean[] confirmed = { false };
++        final AlertDialog dialog = new AlertDialog.Builder(getContext())
++                .setTitle(R.string.aw_confirm_mode_title)
++                .setMessage(getString(R.string.aw_confirm_mode_msg, 15))
++                .setPositiveButton(R.string.aw_keep, (d, w) -> {
++                    confirmed[0] = true;
++                    keepAction.run();
++                })
++                .setNegativeButton(R.string.aw_revert, (d, w) -> {
++                    confirmed[0] = true;
++                    revertAction.run();
++                })
++                .setOnCancelListener(d -> {
++                    if (!confirmed[0]) {
++                        confirmed[0] = true;
++                        revertAction.run();
++                    }
++                })
++                .create();
++
++        final CountDownTimer timer = new CountDownTimer(15_000, 1_000) {
++            @Override
++            public void onTick(long ms) {
++                if (dialog.isShowing() && isAdded()) {
++                    dialog.setMessage(getString(R.string.aw_confirm_mode_msg, (int) (ms / 1000)));
++                }
++            }
++            @Override
++            public void onFinish() {
++                if (!confirmed[0] && dialog.isShowing()) {
++                    confirmed[0] = true;
++                    dialog.dismiss();
++                    revertAction.run();
++                }
++            }
++        };
++        dialog.setOnDismissListener(d -> timer.cancel());
++        dialog.show();
++        if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
++            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
++        }
++        timer.start();
++    }
++
++    private void setupAppearancePrefs() {
++        mFontPref = findPreference(KEY_SYSTEM_FONT);
++        if (mFontPref != null) {
++            mFontPref.setValue(AllwinnerUiTweaksHelper.getActiveFontOverlay());
++            mFontPref.setOnPreferenceChangeListener((p, v) -> {
++                AllwinnerUiTweaksHelper.setActiveFontOverlay((String) v);
++                return true;
++            });
++        }
++
++        mFontScalePref = findPreference(KEY_FONT_SCALE);
++        if (mFontScalePref != null) {
++            float cur = AllwinnerUiTweaksHelper.getFontScale(getContext());
++            String closest = "1.0";
++            if (cur <= 0.92f) closest = "0.85";
++            else if (cur >= 1.22f) closest = "1.30";
++            else if (cur >= 1.08f) closest = "1.15";
++            mFontScalePref.setValue(closest);
++            mFontScalePref.setOnPreferenceChangeListener((p, v) -> {
++                AllwinnerUiTweaksHelper.setFontScale(getContext(), Float.parseFloat((String) v));
++                return true;
++            });
++        }
++
++        mDensityPref = findPreference(KEY_DISPLAY_DENSITY);
++        if (mDensityPref != null) {
++            int dpi = AllwinnerUiTweaksHelper.getCurrentDisplayDensity(getContext());
++            String val = dpi <= 170 ? "160" : (dpi <= 196 ? "180" : "213");
++            mDensityPref.setValue(val);
++            mDensityPref.setOnPreferenceChangeListener((p, v) -> {
++                int newDpi = Integer.parseInt((String) v);
++                AllwinnerUiTweaksHelper.setDisplayDensity(newDpi == 213 ? 0 : newDpi);
++                return true;
++            });
++        }
++
++        mRotationPref = findPreference(KEY_SCREEN_ROTATION);
++        if (mRotationPref != null) {
++            mRotationPref.setValue(AllwinnerUiTweaksHelper.getScreenRotation(getContext()));
++            mRotationPref.setOnPreferenceChangeListener((p, v) -> {
++                AllwinnerUiTweaksHelper.setScreenRotation(getContext(), (String) v);
++                return true;
++            });
++        }
++
++        mAnimPref = findPreference(KEY_ANIMATION_SCALE);
++        if (mAnimPref != null) {
++            float anim = AllwinnerUiTweaksHelper.getGlobalAnimationScale();
++            String val = anim <= 0.1f ? "0.0" : (anim <= 0.75f ? "0.5" : "1.0");
++            mAnimPref.setValue(val);
++            mAnimPref.setOnPreferenceChangeListener((p, v) -> {
++                AllwinnerUiTweaksHelper.setGlobalAnimationScale(Float.parseFloat((String) v));
++                return true;
++            });
++        }
++    }
++
++    private void setupAudioOutputPref() {
++        mAudioOutPref = findPreference(KEY_AUDIO_OUTPUT);
++        if (mAudioOutPref != null && mAudioController != null) {
++            mAudioOutPref.setValue(mAudioController.getActiveOutputMode());
++            mAudioOutPref.setOnPreferenceChangeListener((p, v) -> {
++                mAudioController.setActiveOutputMode((String) v, true);
++                return true;
++            });
++        }
+     }
+ 
+     @Override
+diff --git a/Settings/src/com/android/tv/settings/system/TimeZoneFragment.java b/Settings/src/com/android/tv/settings/system/TimeZoneFragment.java
+index c145cbf..3b17418 100644
+--- a/Settings/src/com/android/tv/settings/system/TimeZoneFragment.java
++++ b/Settings/src/com/android/tv/settings/system/TimeZoneFragment.java
+@@ -25,6 +25,7 @@ import android.content.Context;
+ import android.content.Intent;
+ import android.content.IntentFilter;
+ import android.os.Bundle;
++import android.provider.Settings;
+ import android.text.TextUtils;
+ 
+ import androidx.annotation.Keep;
+@@ -100,6 +101,8 @@ public class TimeZoneFragment extends SettingsPreferenceFragment {
+                     getActivity().getSystemService(TimeZoneDetector.class);
+             ManualTimeZoneSuggestion suggestion = TimeZoneDetector.createManualTimeZoneSuggestion(
+                     preference.getKey(), "Settings: Set time zone");
++            Settings.Global.putInt(getActivity().getContentResolver(),
++                    Settings.Global.AUTO_TIME_ZONE, 0);
+             timeZoneDetector.suggestManualTimeZone(suggestion);
+             if (getParentFragment() instanceof TwoPanelSettingsFragment) {
+                 ((TwoPanelSettingsFragment) getParentFragment()).navigateBack();
+diff --git a/TwoPanelSettingsLib/res/values/dimens.xml b/TwoPanelSettingsLib/res/values/dimens.xml
+index 9aea051..690be77 100644
+--- a/TwoPanelSettingsLib/res/values/dimens.xml
++++ b/TwoPanelSettingsLib/res/values/dimens.xml
+@@ -16,12 +16,12 @@
+ -->
+ 
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+-    <dimen name="tp_settings_preference_pane_width">504dp</dimen>
++    <dimen name="tp_settings_preference_pane_width">440dp</dimen>
+     <dimen name="tp_settings_preview_pane_width">398dp</dimen>
+     <dimen name="tp_settings_panes_width">1200dp</dimen>
+-    <dimen name="pane_basic_padding_start">52dp</dimen>
++    <dimen name="pane_basic_padding_start">44dp</dimen>
+     <dimen name="preference_pane_extra_padding_start">58dp</dimen>
+-    <dimen name="preference_pane_padding_end">112dp</dimen>
++    <dimen name="preference_pane_padding_end">48dp</dimen>
+     <dimen name="tp_preference_item_icon_size">35dp</dimen>
+     <dimen name="tp_preference_category_text_size">11sp</dimen>
+     <dimen name="tp_preference_decor_title_text_size">32sp</dimen>
+diff --git a/TwoPanelSettingsLib/res/values/styles.xml b/TwoPanelSettingsLib/res/values/styles.xml
+index 60873a2..bbadc56 100644
+--- a/TwoPanelSettingsLib/res/values/styles.xml
++++ b/TwoPanelSettingsLib/res/values/styles.xml
+@@ -17,19 +17,19 @@
+ 
+ <resources>
+     <style name="TextAppearance.TwoPanelPreference.Title" parent="android:TextAppearance">
+-        <item name="android:fontFamily">sans-serif</item>
++        <item name="android:fontFamily">@*android:string/config_headlineFontFamily</item>
+         <item name="android:textSize">@dimen/tp_preference_decor_title_text_size</item>
+         <item name="android:textColor">@color/tp_preference_decor_title_text_color</item>
+     </style>
+     <style name="TextAppearance.TwoPanelPreference.Subtitle" parent="android:TextAppearance">
+-        <item name="android:fontFamily">sans-serif</item>
++        <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
+         <item name="android:textSize">@dimen/tp_preference_decor_subtitle_text_size</item>
+         <item name="android:alpha">0.6</item>
+         <item name="android:textColor">@color/tp_preference_decor_title_text_color</item>
+         <item name="android:gravity">top</item>
+     </style>
+     <style name="TextAppearance.TwoPanelPreference.Category" parent="android:TextAppearance">
+-        <item name="android:fontFamily">sans-serif-medium</item>
++        <item name="android:fontFamily">@*android:string/config_bodyFontFamilyMedium</item>
+         <item name="android:textColor">@color/tp_preference_category_text_color</item>
+         <item name="android:textSize">@dimen/tp_preference_category_text_size</item>
+         <item name="android:textAllCaps">true</item>
+@@ -38,13 +38,13 @@
+     </style>
+ 
+     <style name="TextAppearance.TwoPanelPreference.ListItem" parent="android:TextAppearance">
+-        <item name="android:fontFamily">sans-serif</item>
++        <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
+         <item name="android:textColor">@color/tp_preference_item_primary_text_default_color</item>
+         <item name="android:textSize">@dimen/tp_preference_item_primary_text_size</item>
+     </style>
+ 
+     <style name="TextAppearance.TwoPanelPreference.ListItem.Secondary" parent="android:TextAppearance">
+-        <item name="android:fontFamily">roboto-regular</item>
++        <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
+         <item name="android:textColor">@color/tp_preference_item_secondary_text_default_color</item>
+         <item name="android:textSize">@dimen/tp_preference_item_secondary_text_size</item>
+     </style>
+diff --git a/TwoPanelSettingsOverlay/Android.mk b/TwoPanelSettingsOverlay/Android.mk
+index 01609ee..7a9590d 100644
+--- a/TwoPanelSettingsOverlay/Android.mk
++++ b/TwoPanelSettingsOverlay/Android.mk
+@@ -50,7 +50,7 @@ endif
+ 
+ include frameworks/base/packages/SettingsLib/common.mk
+ 
+-LOCAL_OVERRIDES_PACKAGES := TvSettings
++LOCAL_OVERRIDES_PACKAGES := TvSettings Settings
+ 
+ LOCAL_JACK_COVERAGE_INCLUDE_FILTER := com.android.tv.settings.*,com.android.settingslib.*,com.android.tv.twopanelsettingsoverlay.*
+ 
+diff --git a/TwoPanelSettingsOverlay/AndroidManifest.xml b/TwoPanelSettingsOverlay/AndroidManifest.xml
+index 6d54d6c..cb9d374 100644
+--- a/TwoPanelSettingsOverlay/AndroidManifest.xml
++++ b/TwoPanelSettingsOverlay/AndroidManifest.xml
+@@ -51,6 +51,8 @@
+     <uses-permission android:name="android.permission.REBOOT"/>
+     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
++    <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED"/>
++    <uses-permission android:name="android.permission.CHANGE_OVERLAY_PACKAGES"/>
+     <uses-permission android:name="android.permission.SET_PREFERRED_APPLICATIONS"/>
+     <uses-permission android:name="android.permission.SET_TIME"/>
+     <uses-permission android:name="android.permission.SET_TIME_ZONE"/>
+@@ -355,12 +357,13 @@
+         <activity android:configChanges="keyboard|keyboardHidden|navigation"
+              android:excludeFromRecents="true"
+              android:exported="true"
+-             android:name=".device.displaysound.SoundActivity"
++             android:name=".device.displaysound.DisplaySoundActivity"
+              android:theme="@style/Theme.Settings.TwoPanel">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN"/>
+                 <action android:name="com.android.settings.SOUND_SETTINGS"/>
+                 <action android:name="android.settings.SOUND_SETTINGS"/>
++                <action android:name="android.settings.DISPLAY_SETTINGS"/>
+ 
+                 <category android:name="android.intent.category.DEFAULT"/>
+                 <category android:name="android.intent.category.VOICE_LAUNCH"/>
+@@ -819,6 +822,14 @@
+                 <category android:name="android.intent.category.DEFAULT"/>
+             </intent-filter>
+         </activity>
++            <receiver android:name=".device.displaysound.AllwinnerBootReceiver"
++             android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.BOOT_COMPLETED"/>
++            </intent-filter>
++        </receiver>
++        <service android:name=".device.displaysound.AllwinnerThermalMonitorService"
++             android:exported="false"/>
+     </application>
+ 
+ </manifest>

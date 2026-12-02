@@ -1,0 +1,29 @@
+key 10   BACK
+key 76   MENU
+key 6    DPAD_CENTER
+key 72   DPAD_DOWN
+key 26   DPAD_UP
+key 66   HOME
+key 71   DPAD_LEFT
+key 7   DPAD_RIGHT
+key 93   VOLUME_UP
+key 92   VOLUME_DOWN
+key 95   SETTINGS
+key 28   POWER
+key 12    0
+key 84   1
+key 22   2
+key 21   3
+key 80   4
+key 18    5
+key 17    6
+# key 76   7 # duplicate scancode 76
+key 14    8
+key 13    9
+key 65   VOLUME_MUTE
+# key 3    MOUSE # unsupported in A11
+key 75   MEDIA_PREVIOUS
+key 79   MEDIA_NEXT
+key 1   MEDIA_PAUSE
+key 16   DEL
+key 24   MENU

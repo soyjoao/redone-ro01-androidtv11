@@ -1,0 +1,49 @@
+Slot 0:
+Metadata version: 10.0
+Metadata size: 516 bytes
+Metadata max size: 65536 bytes
+Metadata slot count: 2
+Header flags: none
+Partition table:
+------------------------
+  Name: system
+  Group: sb
+  Attributes: readonly
+  Extents:
+    0 .. 1736047 linear super 2048
+------------------------
+  Name: vendor
+  Group: sb
+  Attributes: readonly
+  Extents:
+    0 .. 292303 linear super 1738752
+------------------------
+  Name: product
+  Group: sb
+  Attributes: readonly
+  Extents:
+    0 .. 389655 linear super 2031616
+------------------------
+Super partition layout:
+------------------------
+super: 2048 .. 1738096: system (1736048 sectors)
+super: 1738752 .. 2031056: vendor (292304 sectors)
+super: 2031616 .. 2421272: product (389656 sectors)
+------------------------
+Block device table:
+------------------------
+  Partition name: super
+  First sector: 2048
+  Size: 2147483648 bytes
+  Flags: none
+------------------------
+Group table:
+------------------------
+  Name: default
+  Maximum size: 0 bytes
+  Flags: none
+------------------------
+  Name: sb
+  Maximum size: 2139095040 bytes
+  Flags: none
+------------------------

@@ -1,0 +1,55 @@
+# Build outputs & images
+*.img
+*.img.*
+*.raw
+*.sparse
+*.bin
+*.exe
+*.dll
+*.so
+*.ko
+
+# Packages, archives & proprietary bundles
+*.apk
+*.apkm
+*.xapk
+*.zip
+*.7z
+*.xz
+*.tar
+*.tar.*
+*.tgz
+
+# Fonts & binary cursor assets
+*.ttf
+*.otf
+*.cur
+*.ani
+
+# ADB keys, signing keys & secrets
+adbkey
+adbkey.pub
+*adb_keys*
+*.pem
+*.key
+*.jks
+*.keystore
+*.pk8
+*.x509.pem
+.env
+.env.*
+
+# Working directories & logs
+work/
+out/
+backup/
+staging/
+logs/
+*.log
+__pycache__/
+*.py[cod]
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini

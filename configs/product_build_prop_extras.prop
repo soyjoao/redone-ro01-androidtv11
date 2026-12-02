@@ -1,0 +1,6 @@
+# REDONE RO01 LMKD & background app tuning for 1 GiB RAM + 727 MiB ZRAM (lz4)
+ro.lmk.psi_partial_stall_ms=70
+ro.lmk.psi_complete_stall_ms=700
+ro.lmk.thrashing_limit=30
+ro.lmk.swap_free_low_percentage=10
+ro.sys.fw.bg_apps_limit=8
