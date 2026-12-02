@@ -4,6 +4,10 @@ Maintainer source patches, device extras, hardware configuration references, and
 
 This port replaces only the `super` dynamic image (`system` + `product` built cleanly from source, paired with the bit-exact stock `vendor.img`), preserving the original `boot.img` (`4.9.170` kernel with proprietary Raw NAND NFTL driver), `recovery.img`, and U-Boot environment for low brick risk and instant rollback.
 
+| REDONE RO01 TV Box | Stock IR Remote Control |
+| :---: | :---: |
+| <img src="assets/redone-ro01-tvbox.jpg" alt="REDONE RO01 TV Box" width="320" /> | <img src="assets/redone-ro01-remote.jpg" alt="REDONE RO01 Stock IR Remote Control" width="320" /> |
+
 ---
 
 ## Hardware Summary
@@ -54,6 +58,7 @@ A clean **Vanilla** `super` image (stock Android TV launcher, no GApps, no built
 
 ```text
 .
+├── assets/                          # Target device and stock IR remote photos
 ├── patches/                         # Clean source patches for LineageOS 18.1 + TrebleDroid
 │   ├── 01_system_core.patch         # Early /product mount in SecondStageMain before PropertyInit()
 │   ├── 02_system_bt.patch           # Optional: isolate BTM_BYPASS_EXTRA_ACL_SETUP to BR_EDR (for USB BT dongles)
