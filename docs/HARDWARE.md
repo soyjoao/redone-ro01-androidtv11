@@ -88,7 +88,7 @@ Verified directly from `/proc/config.gz` ([`configs/kernel_4.9.170_defconfig.txt
 
 ### Connectivity & Peripherals
 - **Wi-Fi (`ssv6x5x.ko`):** Dual-band 2.4 GHz + 5 GHz (`wlan0` / `p2p0`). Note: if `eth0` has link, Android `ConnectivityService` drops concurrent Wi-Fi `NetworkRequest`s (`CMD_START_CONNECT but no requests and not connected, bailing`).
-- **Bluetooth (`rtl_btlpm.ko` + `rtk_btusb.ko`):** USB Realtek RTL8723BU (`0bda:b720`) bound to `/dev/rtkbt_dev` (`0660 bluetooth:net_bt_admin`, see [`device-extras/init/rtk_btusb.rc`](../device-extras/init/rtk_btusb.rc) and [`device-extras/bluetooth/`](../device-extras/bluetooth/)). Stock `vendor.img` carries an 8-byte Thumb-2 patch in `android.hardware.bluetooth@1.0-impl.so` forcing selection of `libbt-realtek.so`.
+- **Bluetooth:** Stock REDONE RO01 hardware **does not include onboard Bluetooth** (`PackageManager.FEATURE_BLUETOOTH == false`, `android.hardware.bluetooth_le.xml` only on factory vendor, no `rtk_btusb.ko` built-in). Adding an external USB Realtek RTL8723BU (`0bda:b720`) dongle requires building `rtk_btusb.ko` and patching vendor HAL/configs — see [`OPTIONAL_USB_BT_DONGLE.md`](OPTIONAL_USB_BT_DONGLE.md).
 - **IR & Front LED & Thermal:**
   - IR hardware receiver: `7040000.s_cir` (`sunxi-ir`), NEC scancode family `0xfe01`.
   - Front blue LED sysfs: `/sys/class/gpio_sw/normal_led/light`.

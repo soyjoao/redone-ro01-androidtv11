@@ -17,8 +17,8 @@ This port replaces only the `super` dynamic image (`system` + `product` built cl
 | **Memory** | 1 GiB physical RAM (~970 MiB usable) + 727 MiB `lz4` ZRAM (`/dev/block/zram0`) |
 | **Storage** | 8 GiB Raw NAND (`/dev/block/nand0`, `boot_type=0`, `CONFIG_SUNXI_RAWNAND=y`), 2 GiB dynamic `super` (`sb` group ceiling `2,139,095,040` bytes) |
 | **Wi-Fi / Ethernet** | `ssv6x5x` Dual-Band 2.4/5 GHz + 100 Mbps Ethernet (`eth0`) |
-| **Bluetooth** | USB Realtek RTL8723BU (`0bda:b720`, `rtk_btusb.ko` + `rtl_btlpm.ko`) |
-| **Input / IR** | `sunxi-ir` (`7040000.s_cir`, NEC `0xfe01`), USB Air Mouse (`0c45:51f4` supported out of box) |
+| **Bluetooth** | None on stock hardware *(optional USB Realtek RTL8723BU `0bda:b720` mod guide in [`docs/OPTIONAL_USB_BT_DONGLE.md`](docs/OPTIONAL_USB_BT_DONGLE.md))* |
+| **Input / IR** | `sunxi-ir` (`7040000.s_cir`, NEC `0xfe01`); Air Mouse `0c45:51f4` (`BTN_RIGHT -> KEY_BACK`) supported when connected |
 | **Stock Firmware Base** | Android 10 (`QP1A.191105.004`), Kernel `4.9.170 aarch64`, VNDK 29 (`armeabi-v7a`) |
 
 ---
@@ -30,17 +30,23 @@ This port replaces only the `super` dynamic image (`system` + `product` built cl
 - **Hardware Video & Audio:** Allwinner **CedarX OMX** hardware decoders (`H.264`, `HEVC/H.265`, `VP9`, `VP8`, `MPEG2`, `MPEG4`, `H.263`), software `AV1` (`c2.android.av1.decoder`), ALSA HDMI/Analog dual output, HDMI passthrough (`AC3`/`E-AC3`/`DTS`), and **HDMI-CEC** (navigation/power enabled; CEC volume hijacking disabled by default so local volume works).
 - **Native Allwinner `TvSettings` Integration:** Reverse-engineered `vendor.display.config@1.0::IDisplayConfig` (`HwBinder`) and `AudioManager.setParameters()` controls directly inside **Settings**:
   - HDMI resolution (with 15s auto-revert confirmation dialog), overscan width/height margins (80%–100%), HDR mode (`Auto` / `HDR10` / `SDR`), and color format.
-  - Display scale (`213`/`180`/`160` dpi), font size, rotation, animation scale, pointer size/speed, Private DNS (DoT), and per-app boot autostart.
+  - Display scale (`213`/`180`/`160` dpi), dynamic system font overlay switching (`IOverlayManager` with `CHANGE_OVERLAY_PACKAGES`), font scale, rotation, animation scale, pointer size/speed, Private DNS (DoT), and per-app boot autostart.
   - Hardware extras: front blue LED night-mode toggle (`normal_led`), CPU/GPU governor profile (`performance` / `schedutil` / `interactive` / `ondemand`), live CPU temperature readout, and thermal watchdog daemon (throttles at 85 °C, shuts down cleanly at 95 °C).
-- **IR & Air Mouse Daemon (`ro01_ir_daemon`):** Lightweight C `/dev/uinput` translator (~1.8 MiB RSS) decoding `customer_ir_fe01` `EV_MSC` frames, mapping Air Mouse `BTN_RIGHT` -> `KEY_BACK`, fixing `Generic.kl` `key 28 -> DPAD_CENTER` for on-screen TV keyboards, and providing a built-in **Virtual Mouse Mode** toggled by the IR `MOUSE` key (`0x00`) with zero AccessibilityService overhead.
-- **Bluetooth & Wi-Fi:** Classic BT + BLE pairing/reconnection (`BTM_BYPASS_EXTRA_ACL_SETUP` BLE encryption fix), multi-profile Connect/Disconnect and 120s discoverable toggle in `TvSettings`, and 2.4/5 GHz Wi-Fi (note: Android prioritizes `eth0` if an Ethernet cable is plugged in).
+- **IR & Optional Air Mouse Daemon (`ro01_ir_daemon`):** Lightweight C `/dev/uinput` translator (~1.8 MiB RSS) decoding stock `customer_ir_fe01` `EV_MSC` frames, mapping optional `0c45:51f4` Air Mouse `BTN_RIGHT -> KEY_BACK`, fixing `Generic.kl` `key 28 -> DPAD_CENTER` for on-screen TV keyboards, and providing a built-in **Virtual Mouse Mode** toggled by the IR `MOUSE` key (`0x00`) with zero AccessibilityService overhead.
+- **Networking & Optional USB Bluetooth:** Dual-band 2.4/5 GHz Wi-Fi (`ssv6x5x`, note Android prioritizes `eth0` if an Ethernet cable is plugged in). Because the factory REDONE RO01 has no onboard Bluetooth hardware, `FEATURE_BLUETOOTH` stays disabled by default just like stock; optional USB dongle support (`RTL8723BU`) is documented separately in [`docs/OPTIONAL_USB_BT_DONGLE.md`](docs/OPTIONAL_USB_BT_DONGLE.md).
 
 ### Hardware & Architectural Limitations
 - **32-bit `arm32_binder64` (`a64`) Userspace Required:** Stock `/vendor` contains zero `lib64` libraries; passthrough GPU HAL (`libGLES_mali.so` + `graphics.mapper@2.1`), CedarX codecs, and HWC are 32-bit `armeabi-v7a` only, and 1 GiB RAM cannot sustain dual 64/32 Zygotes cleanly.
 - **Stock Kernel `4.9.170` Lock:** Allwinner's NFTL Raw NAND driver (`nand0`) is tightly coupled to the vendor 4.9.170 tree; mainline Linux / BSP Android 12+ (`5.4+`) trees targeting eMMC boards do not boot or flash Raw NAND `AXP1530` units.
-- **`userdebug` + `SELinux permissive` & Widevine L3:** Inherited from stock `boot.img` (`androidboot.selinux=permissive`, `secure_os_exist=0`) and vendor sepolicy v26.0; `ro.adb.secure=1` protects ADB with `/adb_keys` RSA authorization.
+- **`userdebug` + `SELinux permissive` & Widevine L3:** Inherited from stock `boot.img` (`androidboot.selinux=permissive`, `secure_os_exist=0`) and vendor sepolicy v26.0; `ro.adb.secure=1` enforces on-screen RSA authorization when ADB is enabled.
 - **No TWRP for Raw NAND:** Recovery and flashing rely on **Fastboot (`fastboot -S 16M`)** and **Allwinner FEL (`xfel`)**.
 - **Low-RAM Discipline:** With ~970 MiB physical RAM, avoid heavy background daemons (Samba, `Traceur`, Accessibility mouse overlays, non-pruned GApps like `Katniss`/`AtvRemoteService`).
+
+---
+
+## Prebuilt Clean Release
+
+A clean **Vanilla** `super` image (stock Android TV launcher, no GApps, no built-in BT dongle hacks, no pre-baked ADB keys, standard AOSP cursors/fonts) is published on the [Releases](https://github.com/soyjoao/redone-ro01-androidtv11/releases) page for hardware-matching **REDONE RO01 (`sun50iw9p1` / `AXP1530` / Raw NAND)** units. Always dump your stock NAND first before flashing.
 
 ---
 
@@ -50,17 +56,17 @@ This port replaces only the `super` dynamic image (`system` + `product` built cl
 .
 ├── patches/                         # Clean source patches for LineageOS 18.1 + TrebleDroid
 │   ├── 01_system_core.patch         # Early /product mount in SecondStageMain before PropertyInit()
-│   ├── 02_system_bt.patch           # Isolate BTM_BYPASS_EXTRA_ACL_SETUP to BR_EDR (fixes BLE reconnect)
+│   ├── 02_system_bt.patch           # Optional: isolate BTM_BYPASS_EXTRA_ACL_SETUP to BR_EDR (for USB BT dongles)
 │   ├── 03_frameworks_base.patch     # SystemUI TV null-safety, Generic.kl key 28, HDMI-CEC vol default, Home priority, AppWarnings
-│   ├── 04_packages_apps_TvSettings.patch  # Allwinner IDisplayConfig HwBinder, Audio, Thermal, UI tweaks, BT/DNS/Autostart
+│   ├── 04_packages_apps_TvSettings.patch  # Allwinner IDisplayConfig HwBinder, Audio, dynamic font overlays, Thermal, DNS/Autostart
 │   ├── 05_packages_apps_SetupWizard.patch # Grant NETWORK_SETTINGS & skip mandatory BT pairing on first boot
-│   ├── 06_device_lineage_atv.patch  # Strip phone/camera/Traceur bloat + persist ADB TCP port
+│   ├── 06_device_lineage_atv.patch  # Strip phone/camera/Traceur bloat + persist ADB TCP port when enabled
 │   └── 07_device_phh_treble.patch   # lineage_atv.mk, LMKD/RAM props, bdroid_buildcfg.h, base.mk, superuser Android.mk
 ├── device-extras/
-│   ├── ro01_ir/                     # C uinput IR + Virtual Mouse + Air Mouse Back daemon & keymap
+│   ├── ro01_ir/                     # C uinput IR + Virtual Mouse + optional 0c45:51f4 Air Mouse Back daemon & keymap
 │   ├── keylayouts/                  # 16 validatekeymaps-verified IR & remote .kl layouts
-│   ├── init/                        # ro01_hw.rc, rtk_btusb.rc, optional appsdisable hook
-│   └── bluetooth/                   # RTL8723BU reference configs & ueventd rule diff
+│   ├── init/                        # ro01_hw.rc, optional rtk_btusb.rc, optional appsdisable hook
+│   └── bluetooth/                   # Optional external RTL8723BU dongle reference configs & ueventd rule diff
 ├── configs/                         # Stock kernel 4.9.170 defconfig, NAND partitions, super lp layout, LMKD props
 ├── scripts/
 │   ├── wsl2/                        # Build, VNDKLite/^flex_bg image split, lpmake pack & offline verification
@@ -69,7 +75,8 @@ This port replaces only the `super` dynamic image (`system` + `product` built cl
     ├── HARDWARE.md                  # SoC, NAND map, boot header v2 offsets, ALSA/OMX/IDisplayConfig internals
     ├── ARCHITECTURE.md              # 32-bit binder64 rationale, ^flex_bg + /product mount, LMKD & RE notes
     ├── BUILD.md                     # Step-by-step build workflow, patches & external prerequisites
-    └── FLASH_AND_RECOVERY.md        # Backup, sparse Fastboot flashing, FEL jump, Windows USB tips & rollback
+    ├── FLASH_AND_RECOVERY.md        # Backup, sparse Fastboot flashing, FEL jump, Windows USB tips & rollback
+    └── OPTIONAL_USB_BT_DONGLE.md    # Guide for enabling optional external RTL8723BU (0bda:b720) USB Bluetooth dongles
 ```
 
 ---

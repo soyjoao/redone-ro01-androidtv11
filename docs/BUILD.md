@@ -57,7 +57,8 @@ Apply each clean unified diff to its matching project:
 
 ```bash
 git -C "$AOSP_SRC/system/core"               apply "$REPO_DIR/patches/01_system_core.patch"
-git -C "$AOSP_SRC/system/bt"                 apply "$REPO_DIR/patches/02_system_bt.patch"
+# Optional: only if enabling an external USB Bluetooth dongle (see OPTIONAL_USB_BT_DONGLE.md)
+# git -C "$AOSP_SRC/system/bt"               apply "$REPO_DIR/patches/02_system_bt.patch"
 git -C "$AOSP_SRC/frameworks/base"           apply "$REPO_DIR/patches/03_frameworks_base.patch"
 git -C "$AOSP_SRC/packages/apps/TvSettings"  apply "$REPO_DIR/patches/04_packages_apps_TvSettings.patch"
 git -C "$AOSP_SRC/packages/apps/SetupWizard" apply "$REPO_DIR/patches/05_packages_apps_SetupWizard.patch"

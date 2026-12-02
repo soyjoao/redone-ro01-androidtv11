@@ -55,10 +55,10 @@ index 87a8431..dfce56e 100644
  </permissions>
 diff --git a/Settings/res/values-pt-rBR/aw_strings.xml b/Settings/res/values-pt-rBR/aw_strings.xml
 new file mode 100644
-index 0000000..38c8026
+index 0000000..451ae5c
 --- /dev/null
 +++ b/Settings/res/values-pt-rBR/aw_strings.xml
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,107 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="aw_hdmi_resolution_title">Resolução HDMI</string>
@@ -116,13 +116,7 @@ index 0000000..38c8026
 +        <item>HDR (Forçar HDR10)</item>
 +        <item>SDR</item>
 +    </string-array>
-+    <string-array name="aw_system_font_entries">
-+        <item>Roboto (Padrão)</item>
-+        <item>Google Sans Flex</item>
-+        <item>Inter</item>
-+        <item>Noto Sans</item>
-+        <item>Noto Serif</item>
-+    </string-array>
++    <string name="aw_font_default">Roboto (Padrão)</string>
 +    <string-array name="aw_font_scale_entries">
 +        <item>Pequeno (85%)</item>
 +        <item>Padrão (100%)</item>
@@ -174,10 +168,10 @@ index 0000000..38c8026
 +</resources>
 diff --git a/Settings/res/values/aw_strings.xml b/Settings/res/values/aw_strings.xml
 new file mode 100644
-index 0000000..2098657
+index 0000000..f2f5949
 --- /dev/null
 +++ b/Settings/res/values/aw_strings.xml
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,169 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="aw_hdmi_resolution_title">HDMI resolution</string>
@@ -241,20 +235,7 @@ index 0000000..2098657
 +        <item>3</item>
 +    </string-array>
 +
-+    <string-array name="aw_system_font_entries">
-+        <item>Roboto (Default)</item>
-+        <item>Google Sans Flex</item>
-+        <item>Inter</item>
-+        <item>Noto Sans</item>
-+        <item>Noto Serif</item>
-+    </string-array>
-+    <string-array name="aw_system_font_values">
-+        <item></item>
-+        <item>com.android.theme.font.googlesansflex</item>
-+        <item>com.android.theme.font.inter</item>
-+        <item>com.android.theme.font.notosans</item>
-+        <item>com.android.theme.font.notoserifsource</item>
-+    </string-array>
++    <string name="aw_font_default">Roboto (Default)</string>
 +
 +    <string-array name="aw_font_scale_entries">
 +        <item>Small (85%)</item>
@@ -433,10 +414,10 @@ index 30009d5..dd0aeeb 100644
      <Preference android:key="device_model"
          android:title="@string/about_model"
 diff --git a/Settings/res/xml/display_sound.xml b/Settings/res/xml/display_sound.xml
-index 640316a..6e7dd7d 100644
+index 640316a..0ceef9c 100644
 --- a/Settings/res/xml/display_sound.xml
 +++ b/Settings/res/xml/display_sound.xml
-@@ -1,30 +1,75 @@
+@@ -1,30 +1,73 @@
  <?xml version="1.0" encoding="utf-8"?>
 -<!--
 -  Copyright (C) 2016 The Android Open Source Project
@@ -492,8 +473,6 @@ index 640316a..6e7dd7d 100644
 +    <ListPreference
 +        android:key="aw_system_font"
 +        android:title="@string/aw_system_font_title"
-+        android:entries="@array/aw_system_font_entries"
-+        android:entryValues="@array/aw_system_font_values"
 +        android:summary="%s"
 +        android:persistent="false" />
 +    <ListPreference
@@ -528,7 +507,7 @@ index 640316a..6e7dd7d 100644
      <PreferenceCategory
          android:key="sound_category"
          android:title="@string/device_sound" />
-@@ -32,6 +77,13 @@
+@@ -32,6 +75,13 @@
          android:key="sound_effects"
          android:persistent="true"
          android:title="@string/device_sound_effects"/>
@@ -1832,16 +1811,18 @@ index 0000000..4a8e5f6
 +}
 diff --git a/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerUiTweaksHelper.java b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerUiTweaksHelper.java
 new file mode 100644
-index 0000000..5f084f7
+index 0000000..e30bdac
 --- /dev/null
 +++ b/Settings/src/com/android/tv/settings/device/displaysound/AllwinnerUiTweaksHelper.java
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,189 @@
 +package com.android.tv.settings.device.displaysound;
 +
 +import android.app.ActivityManager;
 +import android.content.Context;
 +import android.content.om.IOverlayManager;
 +import android.content.om.OverlayInfo;
++import android.content.pm.ApplicationInfo;
++import android.content.pm.PackageManager;
 +import android.content.res.Configuration;
 +import android.os.RemoteException;
 +import android.os.ServiceManager;
@@ -1854,6 +1835,7 @@ index 0000000..5f084f7
 +import android.view.IWindowManager;
 +import android.view.WindowManagerGlobal;
 +
++import java.util.ArrayList;
 +import java.util.List;
 +
 +/**
@@ -1941,6 +1923,45 @@ index 0000000..5f084f7
 +        }
 +    }
 +
++    public static final class FontOverlayOption {
++        public final String packageName;
++        public final String label;
++
++        public FontOverlayOption(String packageName, String label) {
++            this.packageName = packageName;
++            this.label = label;
++        }
++    }
++
++    public static List<FontOverlayOption> getAvailableFontOverlays(Context ctx) {
++        List<FontOverlayOption> result = new ArrayList<>();
++        try {
++            IOverlayManager om = IOverlayManager.Stub.asInterface(
++                    ServiceManager.getService(Context.OVERLAY_SERVICE));
++            if (om == null) return result;
++            PackageManager pm = ctx.getPackageManager();
++            List<OverlayInfo> list = om.getOverlayInfosForTarget("android", UserHandle.myUserId());
++            if (list != null) {
++                for (OverlayInfo info : list) {
++                    if (!FONT_CATEGORY.equals(info.category)) continue;
++                    String label = info.packageName;
++                    try {
++                        ApplicationInfo ai = pm.getApplicationInfo(info.packageName, 0);
++                        CharSequence cs = pm.getApplicationLabel(ai);
++                        if (!TextUtils.isEmpty(cs)) {
++                            label = cs.toString();
++                        }
++                    } catch (PackageManager.NameNotFoundException ignored) {
++                    }
++                    result.add(new FontOverlayOption(info.packageName, label));
++                }
++            }
++        } catch (Exception e) {
++            Log.e(TAG, "getAvailableFontOverlays failed", e);
++        }
++        return result;
++    }
++
 +    public static String getActiveFontOverlay() {
 +        try {
 +            IOverlayManager om = IOverlayManager.Stub.asInterface(
@@ -1984,7 +2005,7 @@ index 0000000..5f084f7
 +    }
 +}
 diff --git a/Settings/src/com/android/tv/settings/device/displaysound/DisplaySoundFragment.java b/Settings/src/com/android/tv/settings/device/displaysound/DisplaySoundFragment.java
-index 7708238..6cd081d 100644
+index 7708238..4f23a22 100644
 --- a/Settings/src/com/android/tv/settings/device/displaysound/DisplaySoundFragment.java
 +++ b/Settings/src/com/android/tv/settings/device/displaysound/DisplaySoundFragment.java
 @@ -1,44 +1,54 @@
@@ -2069,7 +2090,7 @@ index 7708238..6cd081d 100644
          super.onAttach(context);
      }
  
-@@ -61,6 +72,247 @@ public class DisplaySoundFragment extends SettingsPreferenceFragment {
+@@ -61,6 +72,259 @@ public class DisplaySoundFragment extends SettingsPreferenceFragment {
  
          final TwoStatePreference soundPref = findPreference(KEY_SOUND_EFFECTS);
          soundPref.setChecked(getSoundEffectsEnabled());
@@ -2250,7 +2271,19 @@ index 7708238..6cd081d 100644
 +
 +    private void setupAppearancePrefs() {
 +        mFontPref = findPreference(KEY_SYSTEM_FONT);
-+        if (mFontPref != null) {
++        if (mFontPref != null && getContext() != null) {
++            List<AllwinnerUiTweaksHelper.FontOverlayOption> fonts =
++                    AllwinnerUiTweaksHelper.getAvailableFontOverlays(getContext());
++            String[] fontEntries = new String[fonts.size() + 1];
++            String[] fontValues = new String[fonts.size() + 1];
++            fontEntries[0] = getString(R.string.aw_font_default);
++            fontValues[0] = "";
++            for (int i = 0; i < fonts.size(); i++) {
++                fontEntries[i + 1] = fonts.get(i).label;
++                fontValues[i + 1] = fonts.get(i).packageName;
++            }
++            mFontPref.setEntries(fontEntries);
++            mFontPref.setEntryValues(fontValues);
 +            mFontPref.setValue(AllwinnerUiTweaksHelper.getActiveFontOverlay());
 +            mFontPref.setOnPreferenceChangeListener((p, v) -> {
 +                AllwinnerUiTweaksHelper.setActiveFontOverlay((String) v);

@@ -120,7 +120,6 @@ assert b"Mounted /product from " in (v_sys / "system/bin/init").read_bytes()
 for rel in [
     "system/bin/ro01_ir_daemon",
     "system/etc/init/ro01_ir.rc",
-    "system/etc/init/rtk_btusb.rc",
     "system/etc/init/ro01_hw.rc",
     "system/etc/init/appsdisable.rc",
     "system/bin/appsdisable",
@@ -130,6 +129,8 @@ for rel in [
     "system/system_ext/priv-app/LineageSetupWizard/LineageSetupWizard.apk",
 ]:
     check_ctx(v_sys / rel)
+if os.environ.get("ENABLE_BT_RTL8723BU", "false").lower() == "true":
+    check_ctx(v_sys / "system/etc/init/rtk_btusb.rc")
 
 assert "key 28    DPAD_CENTER" in (v_sys / "system/usr/keylayout/Generic.kl").read_text()
 subprocess.check_call([validatekeymaps, str(v_sys / "system/usr/keylayout/Generic.kl"), str(v_sys / "system/usr/keylayout/ro01-ir-remote.kl")])

@@ -1,18 +1,20 @@
 diff --git a/base.mk b/base.mk
-index e8ac0a3..498b5e4 100644
+index e8ac0a3..a2535b0 100644
 --- a/base.mk
 +++ b/base.mk
-@@ -1,9 +1,6 @@
+@@ -1,11 +1,6 @@
  #Huawei devices don't declare fingerprint and telephony hardware feature
  #TODO: Proper detection
  PRODUCT_COPY_FILES := \
 -	frameworks/native/data/etc/android.hardware.fingerprint.xml:system/etc/permissions/android.hardware.fingerprint.xml \
 -	frameworks/native/data/etc/android.hardware.telephony.gsm.xml:system/etc/permissions/android.hardware.telephony.gsm.xml \
 -	frameworks/native/data/etc/android.hardware.telephony.ims.xml:system/etc/permissions/android.hardware.telephony.ims.xml \
- 	frameworks/native/data/etc/android.hardware.bluetooth.xml:system/etc/permissions/android.hardware.bluetooth.xml \
- 	frameworks/native/data/etc/android.hardware.bluetooth_le.xml:system/etc/permissions/android.hardware.bluetooth_le.xml \
+-	frameworks/native/data/etc/android.hardware.bluetooth.xml:system/etc/permissions/android.hardware.bluetooth.xml \
+-	frameworks/native/data/etc/android.hardware.bluetooth_le.xml:system/etc/permissions/android.hardware.bluetooth_le.xml \
  	frameworks/native/data/etc/android.hardware.usb.host.xml:system/etc/permissions/android.hardware.usb.host.xml \
-@@ -30,7 +27,7 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
+ 
+ BOARD_PLAT_PRIVATE_SEPOLICY_DIR += device/phh/treble/sepolicy
+@@ -30,7 +25,7 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
  	ro.build.version.all_codenames=$(PLATFORM_VERSION_ALL_CODENAMES) \
  	ro.build.version.release=$(PLATFORM_VERSION) \
  	ro.build.version.security_patch=$(PLATFORM_SECURITY_PATCH) \
@@ -21,7 +23,7 @@ index e8ac0a3..498b5e4 100644
  	ro.logd.auditd=true
  
  #Huawei HiSuite (also other OEM custom programs I guess) it's of no use in AOSP builds
-@@ -76,12 +73,6 @@ PRODUCT_PACKAGES += \
+@@ -76,12 +71,6 @@ PRODUCT_PACKAGES += \
  	bootctl \
  	vintf \
  
@@ -34,7 +36,7 @@ index e8ac0a3..498b5e4 100644
  PRODUCT_COPY_FILES += \
  	device/phh/treble/twrp/twrp.rc:system/etc/init/twrp.rc \
  	device/phh/treble/twrp/twrp.sh:system/bin/twrp.sh \
-@@ -147,15 +138,6 @@ PRODUCT_PACKAGES += \
+@@ -147,15 +136,6 @@ PRODUCT_PACKAGES += \
  PRODUCT_COPY_FILES += \
  	device/phh/treble/files/adbd.rc:system/etc/init/adbd.rc
  
@@ -50,7 +52,7 @@ index e8ac0a3..498b5e4 100644
  PRODUCT_PACKAGES += \
  	Stk
  
-@@ -169,16 +151,9 @@ PRODUCT_COPY_FILES += \
+@@ -169,16 +149,9 @@ PRODUCT_COPY_FILES += \
  PRODUCT_COPY_FILES += \
  	device/phh/treble/remove-telephony.sh:system/bin/remove-telephony.sh \
  
@@ -67,7 +69,7 @@ index e8ac0a3..498b5e4 100644
  # Privapp-permissions whitelist for PhhTrebleApp
  PRODUCT_COPY_FILES += \
  	device/phh/treble/privapp-permissions-me.phh.treble.app.xml:system/etc/permissions/privapp-permissions-me.phh.treble.app.xml
-@@ -190,11 +165,6 @@ PRODUCT_COPY_FILES += \
+@@ -190,11 +163,6 @@ PRODUCT_COPY_FILES += \
  	device/phh/treble/remote/phh-remotectl.sh:system/bin/phh-remotectl.sh \
  
  PRODUCT_PACKAGES += \
@@ -79,7 +81,7 @@ index e8ac0a3..498b5e4 100644
  	curl \
  	healthd \
  
-@@ -205,5 +175,3 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
+@@ -205,5 +173,3 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
  PRODUCT_PACKAGES += \
      NavigationBarMode2ButtonOverlay
  
@@ -122,10 +124,10 @@ index 15c5571..7eea435 100644
  
 diff --git a/lineage_atv.mk b/lineage_atv.mk
 new file mode 100644
-index 0000000..69ceb85
+index 0000000..48386fb
 --- /dev/null
 +++ b/lineage_atv.mk
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,75 @@
 +# Native LineageOS 18.1 Android TV config for Treble GSI (REDONE RO01 / Allwinner H616)
 +TARGET_ATV_RES_FORCE := false
 +PRODUCT_IS_ATV := true
@@ -171,8 +173,7 @@ index 0000000..69ceb85
 +    persist.traced.enable=0 \
 +    pm.dexopt.shared=quicken \
 +    pm.dexopt.downgrade_after_inactive_days=10 \
-+    ro.adb.secure=1 \
-+    persist.adb.tcp.port=5555
++    ro.adb.secure=1
 +
 +# HDMI-CEC feature permission (required by SystemServer to start HdmiControlService)
 +PRODUCT_COPY_FILES += \

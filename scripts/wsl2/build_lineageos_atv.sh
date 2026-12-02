@@ -50,6 +50,8 @@ rm -rf \
   "$OUT_SYS/product/app/DeskClock" \
   "$OUT_SYS/system_ext/priv-app/Camera2" \
   "$OUT_SYS/system_ext/priv-app/Gallery2" \
+  "$OUT_SYS/etc/permissions/android.hardware.bluetooth.xml" \
+  "$OUT_SYS/etc/permissions/android.hardware.bluetooth_le.xml" \
   "$OUT_SYS/etc/permissions/android.software.secure_lock_screen.xml" \
   "$OUT_SYS/etc/permissions/android.software.controls.xml" \
   "$OUT_SYS/etc/init/android.hardware.biometrics.fingerprint@2.1-service.oppo.rc" \
@@ -80,6 +82,8 @@ export USE_CCACHE="${USE_CCACHE:-1}"
 export CCACHE_EXEC="${CCACHE_EXEC:-/usr/bin/ccache}"
 export WITHOUT_CHECK_API=true
 export WITH_SU="$ENABLE_SU"
+export BUILD_USERNAME="${BUILD_USERNAME:-ro01}"
+export BUILD_HOSTNAME="${BUILD_HOSTNAME:-ro01-builder}"
 export LC_ALL=C
 
 echo "=== [3/5] Running make -j${JOBS} systemimage validatekeymaps (${LUNCH_TARGET}) ===" | tee -a "$LOG"

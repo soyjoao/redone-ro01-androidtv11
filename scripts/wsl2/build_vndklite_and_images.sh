@@ -63,6 +63,8 @@ export GAPPS_ZIP="${GAPPS_ZIP:-}"
 export CUSTOM_LAUNCHER_APK="${CUSTOM_LAUNCHER_APK:-}"
 export BOOTANIM_ZIP="${BOOTANIM_ZIP:-}"
 export LCD_DENSITY="${LCD_DENSITY:-213}"
+export ENABLE_BT_RTL8723BU="${ENABLE_BT_RTL8723BU:-false}"
+export ENABLE_ADB_TCP="${ENABLE_ADB_TCP:-false}"
 
 python3 - <<'PY'
 import os
@@ -202,11 +204,13 @@ print(f"Validated {len(kl_paths)} keylayouts via validatekeymaps")
 
 # Install init hooks & boot wrapper
 init_dir = repo_dir / "device-extras/init"
-install_file(init_dir / "rtk_btusb.rc", mnt_sys / "system/etc/init/rtk_btusb.rc", 0o644)
+if os.environ.get("ENABLE_BT_RTL8723BU", "false").lower() == "true":
+    install_file(init_dir / "rtk_btusb.rc", mnt_sys / "system/etc/init/rtk_btusb.rc", 0o644)
+    print("Installed optional /system/etc/init/rtk_btusb.rc")
 install_file(init_dir / "ro01_hw.rc", mnt_sys / "system/etc/init/ro01_hw.rc", 0o644)
 install_file(init_dir / "appsdisable.rc", mnt_sys / "system/etc/init/appsdisable.rc", 0o644)
 install_file(init_dir / "appsdisable.sh", mnt_sys / "system/bin/appsdisable", 0o755, 0, 2000)
-print("Installed /system/etc/init/{rtk_btusb,ro01_hw,appsdisable}.rc and /system/bin/appsdisable")
+print("Installed /system/etc/init/{ro01_hw,appsdisable}.rc and /system/bin/appsdisable")
 
 # Optional: pre-authorize an ADB public RSA key
 pubkey = os.environ.get("ADB_PUBKEY_PATH", "").strip()
@@ -280,8 +284,9 @@ def_updates = {
     "ro.sf.lcd_density": lcd_density,
     "ro.build.characteristics": "tv",
     "ro.config.per_app_memcg": "false",
-    "persist.adb.tcp.port": "5555",
 }
+if os.environ.get("ENABLE_ADB_TCP", "false").lower() == "true":
+    def_updates["persist.adb.tcp.port"] = "5555"
 for k, v in extra_kv:
     def_updates[k] = v
 update_prop_file(mnt_sys / "system/etc/prop.default", def_updates)

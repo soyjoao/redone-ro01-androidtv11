@@ -61,7 +61,12 @@ Allwinner U-Boot `2018.05` Fastboot on H616 is sensitive to USB transfer chunkin
 
 ---
 
-## 4. Flashing `super_sparse.img`
+## 4. Flashing the ROM (`super_sparse.img`)
+
+If you downloaded a prebuilt release archive (`.img.xz`), verify its checksum against `SHA256SUMS.txt` and decompress it first (using `xz -d`, 7-Zip, or Windows `tar -xf`):
+```bash
+xz -d redone-ro01-los18.1-atv-vanilla-super_sparse.img.xz
+```
 
 Verify your device is visible:
 ```bash
@@ -70,7 +75,7 @@ fastboot devices
 
 Flash **only `super`** (do not overwrite `boot`, `bootloader`, `env`, or `recovery`):
 ```bash
-fastboot -S 16M flash super /path/to/out/super_sparse.img
+fastboot -S 16M flash super redone-ro01-los18.1-atv-vanilla-super_sparse.img
 ```
 
 ### First-Time Migration from Stock Android 10 (or Switching GApps/NoGApps)
